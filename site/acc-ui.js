@@ -40,7 +40,7 @@ export function accScreen({S}){
  '<div class="btnrow">'+btn('Ver trazabilidad','acc-detail:'+r.id)+btn('Registrar actuación','acc-entry:'+r.id)+
  (author&&r.verification_status!=='COTEJADA'?btn('Editar ficha','acc-edit:'+r.id):'')+
  (r.verification_status==='POR_COTEJAR'&&!author&&['admin','gp'].includes(S.member?.role)?btn('Cotejar con ACC','acc-verify:'+r.id):'')+
- (r.official_url?btn('Abrir fuente ACC','acc-open:'+r.id):'')+'</div></article>'}).join(''))+'</div>':(!visible.size&&!failed?'<p class="muted">No hay revisiones que coincidan con estos filtros.</p>':''));
+ (r.official_url?btn('Abrir fuente ACC','acc-open:'+r.id):'')+'</div></article>'}).join(''))+'</div>':(!visible.size&&!failed?'<p class="muted">No existen revisiones ACC registradas con estos filtros. La ausencia de datos NO acredita que no existan revisiones oficiales.</p>':''));
 }
 export function reviewForm(r,member){
  const v=r||{};
