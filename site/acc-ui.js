@@ -19,6 +19,7 @@ export function accScreen({S}){
  sel('specialty','Especialidad',{ALL:'Todas',...SPEC},sp||'ALL')+
  sel('status','Estado del flujo',{ALL:'Todos',...STATES},st||'ALL')+
  '</div><div class="btnrow">'+btn('Filtrar','acc-filter')+btn('Limpiar','acc-clear')+btn('Exportar CSV','acc-csv')+'</div></div>'+
+ reviewSnapshots(S,q,sp,st)+
  (S.accError?'<p class="notice error">'+esc(S.accError)+'</p>':'')+
  '<div class="panel section"><h3>Revisiones visibles: '+shown.length+'</h3>'+
  (shown.map(r=>{const n=entries.filter(e=>e.review_id===r.id).length;const who=(S.snapshot?.members||[]).find(m=>m.user_id===r.created_by)?.full_name||'Miembro identificado';const author=r.created_by===S.member?.user_id;
@@ -99,4 +100,31 @@ export function verifyForm(r){
  field('official_url','URL oficial HTTPS de ACC',r.official_url||'','url','required maxlength="2200"')+
  '<label class="check"><input type="checkbox" name="confirmed" required> Revisé el estado, versión, comentarios, vínculos y decisión documentada contra la fuente ACC. No soy el autor de esta ficha.</label>'+
  '<button type="submit" class="btn">Confirmar cotejo documental</button></form>';
+}
+
+function reviewSnapshots(S,q,sp,st){
+ if(S.cmtError)return '<p class="notice error">'+esc(S.cmtError)+'</p>';
+ const cards=[];
+ for(const r of S.cmtData?.records||[]){
+  const p=r.payload;
+  if(p?.kind!=='acc_snapshot'||(sp&&p.specialty!==sp)||(st&&p.workflow_state!==st))continue;
+  const list=p.issues||[];
+  const parent=p.previous_revision;
+  const label=parent?parent.revision+' (ACC #'+parent.acc_review_number+') → '+p.document_revision:'ACC #'+p.acc_review_number+' · '+p.document_revision;
+  const match=[label,p.title,p.document_code,p.system_code,r.source_ref,p.specialty].join(' ').toLowerCase().includes(q);
+  const filtered=match?list:list.filter(i=>/^#?\d+$/.test(q)?i.id===q.replace('#',''):[...Object.values(i),'#'+i.id].join(' ').toLowerCase().includes(q));
+  if(!match&&!filtered.length)continue;
+  const line=x=>'<p>'+esc(x)+'</p>';
+  const detail=i=>'<details class="listitem"><summary><strong>#'+esc(i.id)+' · '+esc(i.title)+'</strong> · '+esc(i.severity)+' · '+esc(i.result||i.status)+'</summary>'+
+    line('ACC: '+i.status+' · '+i.cause+' · Reporte p. '+i.report_page)+
+    (i.original?line(parent.revision+' · '+i.original):'')+
+    line(p.document_revision+' · '+i.action)+(i.pages?line('Páginas: '+i.pages):'')+'</details>';
+  cards.push('<article class="panel section"><h3>'+esc(label)+' · '+esc(p.title)+'</h3>'+
+    line([p.specialty,p.system_code,p.document_code].join(' · '))+
+    line('Recomendación técnica: '+p.opinion+' · Decisión final: '+(OP[p.final_decision]||p.final_decision))+
+    line(p.scope_note)+line(p.next_action)+
+    '<details'+(q?' open':'')+'><summary>Incidencias ('+filtered.length+' de '+list.length+')</summary>'+filtered.map(detail).join('')+'</details>'+
+    '<p class="small muted">'+esc(r.source_ref)+'</p></article>');
+ }
+ return cards.length?'<h3>Seguimiento interno por revisión</h3>'+cards.join(''):'';
 }
