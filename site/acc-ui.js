@@ -10,18 +10,27 @@ const TYPES={COMENTARIO_ESPECIALISTA:'Comentario de especialista',INCIDENCIA_ACC
 const SPEC={NONE:'Multidisciplinario',IIEE:'Instalaciones Eléctricas',IISS:'Instalaciones Sanitarias',IIMM:'Instalaciones Mecánicas',TIC:'TIC',EM:'Equipamiento Médico'};
 const PHASE={COMISIONAMIENTO:'Comisionamiento',PRECOMISIONAMIENTO:'Precomisionamiento',PRUEBAS_INTEGRADAS:'Pruebas integradas',PUESTA_EN_MARCHA:'Puesta en marcha',OYM:'Manual O&M',CAPACITACION:'Capacitación',CIERRE:'Cierre'};
 const short=x=>String(x||'').slice(0,160);
+function revisionKey(r){
+ const norm=v=>String(v??'').trim().toUpperCase();
+ const doc=norm(r.document_code),rev=norm(r.document_revision);
+ return doc && rev ? JSON.stringify([doc,rev]) : JSON.stringify([doc,norm(r.acc_review_number)||r.id,rev]);
+}
 export function accScreen({S}){
  const rows=S.accRows||[], entries=S.accEntries||[],q=(S.accQuery||'').trim().toLowerCase(),sp=S.accSpec||'',st=S.accStatus||'';
- const shown=rows.filter(r=>(!sp||r.specialty===sp)&&(!st||r.workflow_state===st)&&(!q||[r.acc_review_number,r.document_code,r.title,r.system_code,r.aconex_code,r.official_ref].join(' ').toLowerCase().includes(q)));
+ const shown=rows.filter(r=>(!sp||r.specialty===sp)&&(!st||r.workflow_state===st)&&(!q||["#"+r.acc_review_number,r.document_code,r.document_revision,r.title,r.system_code,r.aconex_code,r.official_ref].join(' ').toLowerCase().includes(q)));
+ const visible=new Set(shown.map(revisionKey));
+ const history=reviewSnapshots(S,q,sp,st,visible);
+ const failed=S.accError||S.cmtError;
  return '<h2>Revisiones ACC – Comisionamiento</h2><p class="notice">Fuente oficial: Autodesk ACC. CX360 conserva una copia de seguimiento manual; no consulta ni publica en ACC automáticamente. La opinión especializada, el estado del flujo, el código del documento y la decisión final son conceptos distintos.</p>'+
- '<div class="panel"><div class="row spread"><h3>Control documental interdisciplinario</h3>'+((S.member?.role!=='auditor')?btn('Registrar revisión','acc-new'):'')+'</div><p class="small muted">Fichas: '+rows.length+' · Cotejadas: '+rows.filter(r=>r.verification_status==='COTEJADA').length+' · Actuaciones documentadas: '+entries.length+'</p>'+
+ '<div class="panel"><div class="row spread"><h3>Control documental interdisciplinario</h3>'+((S.member?.role!=='auditor')?btn('Registrar revisión','acc-new'):'')+'</div><p class="small muted">Fichas manuales: '+rows.length+' · Cotejadas: '+rows.filter(r=>r.verification_status==='COTEJADA').length+' · Actuaciones documentadas: '+entries.length+'</p>'+
  '<div class="filterbar">'+field('search','Buscar ACC, expediente o Aconex',S.accQuery||'','search','placeholder="2641 o código de procedimiento"')+
  sel('specialty','Especialidad',{ALL:'Todas',...SPEC},sp||'ALL')+
  sel('status','Estado del flujo',{ALL:'Todos',...STATES},st||'ALL')+
  '</div><div class="btnrow">'+btn('Filtrar','acc-filter')+btn('Limpiar','acc-clear')+btn('Exportar CSV','acc-csv')+'</div></div>'+
- reviewSnapshots(S,q,sp,st)+
+ '<h3>Revisiones visibles: '+(failed&&!visible.size?'sin confirmar':visible.size)+(failed?' (consulta parcial)':'')+'</h3>'+
+ history+
  (S.accError?'<p class="notice error">'+esc(S.accError)+'</p>':'')+
- '<div class="panel section"><h3>Revisiones visibles: '+shown.length+'</h3>'+
+ (shown.length?'<div class="panel section"><h3>Fichas manuales</h3>'+
  (shown.map(r=>{const n=entries.filter(e=>e.review_id===r.id).length;const who=(S.snapshot?.members||[]).find(m=>m.user_id===r.created_by)?.full_name||'Miembro identificado';const author=r.created_by===S.member?.user_id;
  return '<article class="listitem"><div class="row spread"><strong>ACC #'+esc(r.acc_review_number)+' · '+esc(r.document_code)+'</strong><span class="chip '+(r.verification_status==='COTEJADA'?'green':'orange')+'">'+(r.verification_status==='COTEJADA'?'Fuente cotejada':'Por cotejar')+'</span></div>'+
  '<p>'+esc(r.title)+'</p><small>Rev. '+esc(r.document_revision)+' · '+esc(STATES[r.workflow_state]||r.workflow_state)+' · Código documental '+esc(r.document_status_code||'No verificado')+' · '+esc(r.specialty||'Multidisciplinario')+' / '+esc(r.system_code||'Sin sistema')+'</small>'+
@@ -31,7 +40,7 @@ export function accScreen({S}){
  '<div class="btnrow">'+btn('Ver trazabilidad','acc-detail:'+r.id)+btn('Registrar actuación','acc-entry:'+r.id)+
  (author&&r.verification_status!=='COTEJADA'?btn('Editar ficha','acc-edit:'+r.id):'')+
  (r.verification_status==='POR_COTEJAR'&&!author&&['admin','gp'].includes(S.member?.role)?btn('Cotejar con ACC','acc-verify:'+r.id):'')+
- (r.official_url?btn('Abrir fuente ACC','acc-open:'+r.id):'')+'</div></article>'}).join('')||'<p class="muted">No existen revisiones ACC registradas con estos filtros. La ausencia de datos NO acredita que no existan revisiones oficiales.</p>')+'</div>';
+ (r.official_url?btn('Abrir fuente ACC','acc-open:'+r.id):'')+'</div></article>'}).join(''))+'</div>':(!visible.size&&!failed?'<p class="muted">No hay revisiones que coincidan con estos filtros.</p>':''));
 }
 export function reviewForm(r,member){
  const v=r||{};
@@ -102,22 +111,27 @@ export function verifyForm(r){
  '<button type="submit" class="btn">Confirmar cotejo documental</button></form>';
 }
 
-function reviewSnapshots(S,q,sp,st){
+function reviewSnapshots(S,q,sp,st,visible){
  if(S.cmtError)return '<p class="notice error">'+esc(S.cmtError)+'</p>';
- const cards=[];
+ const cards=[], rendered=new Set();
  for(const r of S.cmtData?.records||[]){
   const p=r.payload;
   if(p?.kind!=='acc_snapshot'||(sp&&p.specialty!==sp)||(st&&p.workflow_state!==st))continue;
   const list=p.issues||[];
   const parent=p.previous_revision;
   const label=parent?parent.revision+' (ACC #'+parent.acc_review_number+') → '+p.document_revision:'ACC #'+p.acc_review_number+' · '+p.document_revision;
-  const match=[label,p.title,p.document_code,p.system_code,r.source_ref,p.specialty].join(' ').toLowerCase().includes(q);
+  const match=[label,"#"+p.acc_review_number,p.title,p.document_code,p.system_code,r.source_ref,p.specialty].join(' ').toLowerCase().includes(q);
   const filtered=match?list:list.filter(i=>/^#?\d+$/.test(q)?i.id===q.replace('#',''):[...Object.values(i),'#'+i.id].join(' ').toLowerCase().includes(q));
   if(!match&&!filtered.length)continue;
+  const key=revisionKey(p);
+  if(rendered.has(key))continue;
+  rendered.add(key);
+  visible.add(key);
+  if(parent?.revision)visible.add(revisionKey({document_code:p.document_code,document_revision:parent.revision,acc_review_number:parent.acc_review_number}));
   const line=x=>'<p>'+esc(x)+'</p>';
   const detail=i=>'<details class="listitem"><summary><strong>#'+esc(i.id)+' · '+esc(i.title)+'</strong> · '+esc(i.severity)+' · '+esc(i.result||i.status)+'</summary>'+
     line('ACC: '+i.status+' · '+i.cause+' · Reporte p. '+i.report_page)+
-    (i.original?line(parent.revision+' · '+i.original):'')+
+    (i.original?line((parent?.revision||'Antecedente')+' · '+i.original):'')+
     line(p.document_revision+' · '+i.action)+(i.pages?line('Páginas: '+i.pages):'')+'</details>';
   cards.push('<article class="panel section"><h3>'+esc(label)+' · '+esc(p.title)+'</h3>'+
     line([p.specialty,p.system_code,p.document_code].join(' · '))+
