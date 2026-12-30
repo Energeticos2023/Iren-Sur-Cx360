@@ -1,3 +1,19 @@
+# CX360 v2.8 — Agenda del equipo, procedimientos frente al cronograma y acceso, 30/12/2026
+
+- **Hoy** responde qué toca, qué viene en 14 días y qué falta para cada actividad: procedimiento registrado y su estado, fecha límite del aviso al Supervisor (Anexo 12, num. 3 o), cambio frente a la primera versión y lista de comprobación de la matriz de alcance. El especialista entra con su especialidad ya filtrada; el coordinador ve a todo el equipo.
+- **Cronograma y reuniones** usa la emisión más reciente registrada como `schedule_review` (`issued_on`) y conserva las anteriores para comparar. Sigue siendo propuesta en revisión: no es programa aceptado ni modifica la línea base.
+- **Procedimientos y revisiones ACC** cruza las revisiones con las actividades y lista las que no tienen procedimiento registrado. Estados: sin procedimiento, observado, en revisión y con aceptación registrada. Ninguno equivale a liberación. Las incidencias respondidas no se cuentan como cerradas y los hallazgos sin publicación acreditada se separan de las incidencias ACC.
+- **Asistente**: las preguntas de agenda y de estado de procedimientos se responden con los registros, sin IA y con su fuente. Las de método siguen buscando en los documentos.
+- **Acceso**: un enlace vencido o usado se explica y ofrece uno nuevo. Los enlaces manuales llevan el código después de `#` y piden un toque para confirmar, de modo que la vista previa de WhatsApp u Outlook no los consume. El cambio de contraseña pide el segundo factor cuando la cuenta lo tiene; antes el servidor lo rechazaba y el enlace quedaba gastado.
+- La pantalla pública de ingreso ya no ofrece la primera activación del administrador ni muestra su correo: esa cuenta ya está activa.
+- **Seguimiento** separa los avisos calculados con el cronograma vigente de las fechas del borrador del Plan Cx C01 V3.
+- `supabase/functions/cx360-invite/index.ts` se sincronizó con la versión 9 ya publicada en Supabase. No se desplegó una versión nueva.
+- Datos cargados solo en tablas privadas y con auditoría; el repositorio no contiene cronograma, incidencias, nombres ni correos del equipo.
+- Pruebas: unitarias con datos sintéticos (`agenda-core`, `agenda-ui`, `access-link`) y de navegador con API simulada (`browser-access`, `browser-plan`, `browser-phases`, `browser-assistant`). No se probó con cuentas reales de los especialistas.
+- Pendiente de decisión del administrador: RLS de defensa en profundidad en tablas de `cx_private`, dirección del sitio en Supabase Auth, clave de IA, activación del resto del equipo y autorización de custodia documental.
+
+---
+
 # CX360 v2.7 — Cronograma CMT V01 y reunión de coordinación del 16/11/2026
 
 - Incorporada pestaña **Control → Cronograma V01 y reuniones** y acceso rápido **Reuniones**. Consulta a través de `cx_cmt_review_snapshot()` con sesión de miembro activo; si falla la consulta, no muestra datos obsoletos ni supone avance.

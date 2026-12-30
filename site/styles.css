@@ -233,3 +233,44 @@ table.crit td.tbd{color:#9b2532;font-weight:600}
 
 /* Piloto: instalación PWA y sugerencias */
 .install-steps{display:grid;gap:10px;margin:14px 0}.install-steps h3{margin:8px 0 0}.install-steps p{margin:0;line-height:1.6}.install-steps+ .notice{margin-top:15px}#pilot-feedback-form textarea{min-height:95px}#pilot-feedback-form button{margin-top:12px}#pilot-feedback-form .label{margin-top:12px}@media(max-width:700px){.install-steps{gap:8px}.install-steps p{font-size:14px}}
+/* ===== v2.8 · Agenda del equipo, cronograma y procedimientos ===== */
+.agenda-date{margin:-4px 0 12px;color:var(--muted);font-size:16px;text-align:left}
+.agenda-filter{margin:0 0 14px}
+.agenda-sum{border-left:4px solid var(--ink);padding:2px 0 2px 14px;margin:0 0 6px}
+.agenda-sum p{margin:0 0 4px;text-align:left;font-size:16px;line-height:1.45}.agenda-sum p.small{font-size:12.5px}
+.agenda-h{margin:22px 0 10px}
+.agenda-none{background:var(--surface);border:1px dashed var(--line);border-radius:10px;padding:12px 14px;margin:0;text-align:left}
+.state{display:inline-block;width:11px;height:11px;border-radius:50%;flex:none;background:#8fa3b8}
+.state.red{background:var(--signal)}.state.orange{background:#e9a91b}.state.green{background:#2f9a5f}
+.late{color:#a3202c}.soon{color:#7a5000}
+.act{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:15px 17px;margin:0 0 12px}
+.act-top{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+.act-name{display:flex;flex-wrap:wrap;align-items:center;gap:6px;min-width:0}.act-name h4{margin:0;font-size:18px;line-height:1.25}
+.act time,.act-row time{font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap;color:var(--ink)}
+.act-top time{font-size:16px;padding-top:1px}
+.act-state{display:flex;gap:9px;align-items:flex-start;margin:10px 0 0;text-align:left}.act-state .state{margin-top:4px}
+.act-procs{list-style:none;margin:8px 0 0 20px;padding:0}.act-procs li{padding:5px 0;border-top:1px solid #edf1f6}.act-procs .catline{display:block}
+.act-line{margin:8px 0 0 20px;font-size:14px;text-align:left}
+.act .btnrow{margin-top:12px}.act .chipbtn{min-height:32px}
+.check-list{margin:10px 0 0 20px;border-top:1px solid var(--line)}.check-list>summary{font-weight:700;padding:9px 0;color:#174f86}
+.check-list h5{margin:12px 0 2px;font-size:13px;color:var(--ink2)}.check-list h4{margin:12px 0 0;font-size:15px}
+.act-rows{border:1px solid var(--line);border-radius:12px;background:var(--surface);overflow:hidden}
+.act-row{border-bottom:1px solid var(--line)}.act-row:last-child{border-bottom:0}
+.act-row>summary{display:grid;grid-template-columns:132px minmax(0,1.5fr) minmax(0,1.1fr) 170px;gap:12px;align-items:center;padding:11px 14px;list-style:none}
+.act-row>summary::-webkit-details-marker{display:none}.act-row>summary:hover{background:#f6f9fc}.act-row[open]>summary{background:#f1f5f9}
+.act-row>summary:focus-visible,.check-list>summary:focus-visible,.agenda-later>summary:focus-visible{outline:3px solid #87bded;outline-offset:-2px}
+.act-row-name{display:flex;flex-wrap:wrap;gap:6px;align-items:center;min-width:0}
+.act-row-state{display:inline-flex;align-items:center;gap:7px;font-size:13.5px}
+.act-row>summary small{font-size:12.5px;text-align:right}
+.act-row .act{border:0;border-radius:0;margin:0;padding:4px 17px 16px}.act-row .act-top{display:none}
+.agenda-later{margin:14px 0 0}.agenda-later>summary{font-weight:700;padding:10px 0;font-size:16px}
+.agenda-mile{border-left:4px solid var(--line);padding:2px 0 2px 14px;margin:14px 0 0}.agenda-mile p{margin:0;text-align:left}
+.procs-block{margin:18px 0 22px}
+.procs{display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));gap:12px}
+.proc{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:14px 16px;scroll-margin-top:130px}.proc.flash{box-shadow:0 0 0 3px #87bded}
+.proc header{display:flex;gap:9px;align-items:flex-start;margin-bottom:8px}.proc header>div{flex:1;min-width:0}.proc header .state{margin-top:5px}.proc h4{margin:0;font-size:16.5px}.proc header small{overflow-wrap:anywhere}
+.proc p{margin:0 0 7px;text-align:left;font-size:14px;line-height:1.45}
+.proc-missing{list-style:none;margin:8px 0 0;padding:0;columns:2;column-gap:28px}.proc-missing li{break-inside:avoid;padding:5px 0;border-bottom:1px solid #edf1f6;font-size:14px}.proc-missing time{display:inline-block;width:58px;font-weight:700}
+@media (max-width:900px){.act-row>summary{grid-template-columns:minmax(0,1fr) auto;row-gap:5px}.act-row-name{grid-column:1/-1;order:-1}.act-row>summary small{grid-column:1/-1;text-align:left}.act-row-state{justify-self:end;text-align:right}}
+@media (max-width:700px){.act{padding:14px}.act-top{flex-direction:column;gap:4px}.act-procs,.act-line,.check-list{margin-left:0}.procs{grid-template-columns:1fr}.proc-missing{columns:1}.agenda-filter .fchip{min-height:40px}}
+@media print{#print-report td,#print-report th{font-size:9px}}

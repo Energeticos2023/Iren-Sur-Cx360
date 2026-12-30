@@ -28,10 +28,10 @@ function messageHtml(c, m) {
   if (m.role === 'user') return `<div class="msg user"><div class="bubble">${h(m.content)}</div></div>`;
   if (m.pending) return `<div class="msg bot"><div class="bubble"><span class="dots" aria-hidden="true"><i></i><i></i><i></i></span> Consultando los documentos del proyecto…</div></div>`;
   if (m.error) return `<div class="msg bot"><div class="bubble"><p class="notice error">${h(m.error)}</p></div></div>`;
-  const label = m.answer ? `<div class="modeline">${m.mode === 'ia' ? 'Respuesta con IA · cada afirmación cita su fuente' : 'Respuesta documental (sin IA) · síntesis y extractos literales de las fuentes'}</div>` : '';
+  const label = m.answer ? `<div class="modeline">${m.mode === 'agenda' ? 'Respuesta directa · cronograma y revisiones registradas en CX360' : m.mode === 'ia' ? 'Respuesta con IA · cada afirmación cita su fuente' : 'Respuesta documental (sin IA) · síntesis y extractos literales de las fuentes'}</div>` : '';
   const body = m.answer ? `<div class="answer">${renderAnswer(m.answer, m.id, m.sources)}</div>${m.truncated ? '<p class="small muted">Respuesta resumida por longitud; pida el detalle de un punto específico.</p>' : ''}` : '';
   const note = m.notice && !(m.answer && m.mode !== 'ia' && /^Respuesta documental/.test(m.notice)) ? `<p class="notice small">${h(m.notice)}</p>` : '';
-  return `<div class="msg bot"><div class="bubble">${label}${body}${note}${sourcesHtml(c, m)}<div class="btnrow">${button('Copiar', 'chat-copy:' + m.id, 'btn ghost tinybtn')}</div></div></div>`;
+  return `<div class="msg bot"><div class="bubble">${label}${body}${note}${sourcesHtml(c, m)}<div class="btnrow">${button('Copiar', 'chat-copy:' + m.id, 'btn ghost tinybtn')}${m.mode === 'agenda' && m.question ? button('Buscar también en los documentos', 'ask-docs:' + m.id, 'btn ghost tinybtn') : ''}</div></div></div>`;
 }
 
 export function chatLogHtml(c) {
@@ -54,7 +54,7 @@ export function assistantScreen(c) {
 <p class="muted">Consulte el alcance, las pruebas, los equipos y herramientas, los criterios y la documentación del comisionamiento. Responde con los documentos del proyecto: Anexos 12 y 16, Plan de Comisionamiento ANIN con sus Anexos 1 a 5 y Plan Cx C01 V3 del Contratista (borrador).</p>
 <div class="row" id="kb-status">${statusLine(c)}</div>
 <div class="panel chat"><div id="chat-log" class="chatlog" aria-live="polite">${chatLogHtml(c)}</div>
-<form id="ask-form" class="askbar"><label class="label" for="f-question">Su pregunta</label><textarea id="f-question" name="question" class="input" rows="2" maxlength="1500" required placeholder="Ejemplo: ¿Qué pruebas se hacen al grupo electrógeno y con qué equipos?">${h(S.chat?.draft || '')}</textarea>
+<form id="ask-form" class="askbar"><label class="label" for="f-question">Su pregunta</label><textarea id="f-question" name="question" class="input" rows="2" maxlength="1500" required placeholder="Ejemplo: ¿Qué toca hoy en eléctricas?">${h(S.chat?.draft || '')}</textarea>
 <div class="row spread"><label class="small">Disciplina de interés <select class="input compact" name="specialty" id="f-ask-specialty">${options([['', 'Todas'], ...Object.entries(disciplines)], S.chat?.specialty || '')}</select></label><button class="btn" type="submit" ${busy ? 'disabled' : ''}>${busy ? 'Consultando…' : 'Consultar'}</button></div></form></div>
 <div class="section"><div class="small strong">Preguntas frecuentes</div><div class="suggest">${SUGGESTIONS.map((q, i) => `<button type="button" class="chipbtn" data-action="ask-suggest:${i}">${h(q)}</button>`).join('')}</div></div>
 ${glossaryHtml(c)}<details class="section"><summary>Documentos consultables y reglas del asistente</summary><ul class="small">${(S.kb?.docs || []).map(d => `<li>${h(d.title)} — ${h(d.chunks)} fragmentos${d.nature === 'propuesta' ? ' (propuesta; no aceptada)' : ''}</li>`).join('') || '<li>Pendiente de comprobar.</li>'}</ul><ul class="small muted"><li>Responde solo con los documentos cargados y cita el documento y numeral.</li><li>Jerarquía: contrato y Alcance; Anexos 12 y 16; Plan ANIN y Anexos 1 a 5; Plan Cx V3 (borrador del Contratista).</li><li>No acredita resultados, aceptaciones ni remisiones ACONEX/ACC. Las decisiones contractuales corresponden al Gerente de Proyecto.</li><li>La conversación se borra al cerrar la sesión o la pestaña.</li></ul></details>

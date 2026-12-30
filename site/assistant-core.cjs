@@ -2,6 +2,10 @@
 'use strict';
 
 const SUGGESTIONS = [
+  '¿Qué toca hoy?',
+  '¿Qué actividades empiezan en las próximas dos semanas?',
+  '¿En qué estado está el procedimiento de media tensión?',
+  '¿Cuándo se comisionan los gases medicinales?',
   '¿Qué se hace en el precomisionamiento de los pozos a tierra?',
   '¿Qué pozos a tierra hay y a qué se conectan?',
   '¿Qué pruebas se hacen al alumbrado exterior?',
