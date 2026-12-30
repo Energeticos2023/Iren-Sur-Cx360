@@ -29,6 +29,8 @@ const db=createClient(URL,KEY,{auth:{persistSession:true,autoRefreshToken:true,d
 const $=s=>document.querySelector(s),root=$('#app');
 const kinds={activity:'Actividades',schedule:'Cronogramas',system:'Sistemas',document:'Documentos',protocol:'Protocolos',test:'Pruebas',restriction:'Restricciones',instrument:'Instrumentos',om:'O&M',training:'Capacitación',handover:'Entrega y cierre',proposal:'Reprogramaciones',coverage:'Cobertura de avance'};
 const roles={admin:'Administrador designado',gp:'Gerente de Proyecto',kp1:'KP1 Supervisión',especialista_anin:'Especialista ANIN',especialista_supervision:'Especialista Supervisión',riesgos:'Riesgos',ssoma:'SSOMA',auditor:'Auditor de lectura'};
+// Con la app ya abierta, tocar un enlace de acceso solo cambia lo que va tras #: hay que volver a leerlo.
+window.addEventListener('hashchange',()=>{const x=al.read(location.hash);if(x.token||x.error)location.reload()});
 const S={member:null,snapshot:null,screen:'home',specialty:'',search:'',busy:false,imported:null,mfa:null,recovery:AUTH_LINK_TYPE==='recovery',activation:AUTH_LINK_TYPE==='invite',chat:{messages:[],specialty:'',asking:false,draft:''},kb:null,kbLoading:false,esp:'IIEE',espTab:{},espPhase:{},espSys:{},scope:null,menuOpen:false,pilotFeedback:[],pilotRoster:[],installPrompt:null,libraryDocs:[],libraryError:null,libraryQuery:'',librarySpec:'',libraryCategory:'',libraryStatus:'',aconexRows:[],aconexError:null,aconexQuery:'',aconexSpec:'',aconexState:'',aconexOwner:'',aconexHistorico:[],aconexHistoricoError:null,accRows:[],accEntries:[],accError:null,accQuery:'',accSpec:'',accStatus:'',cmtData:null,cmtError:null,agendaSpec:undefined};
 const records=kind=>(S.snapshot?.records||[]).filter(r=>!kind||r.kind===kind);
 const get=id=>records().find(r=>r.id===id);

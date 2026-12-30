@@ -50,5 +50,9 @@ const shot=async(p,n)=>process.env.CX360_SHOTS&&p.screenshot({path:process.env.C
  t=await open(browser,'#cx_acceso='+token+'&tipo=invite',{expired:true});
  await t.page.getByRole('heading',{name:/Active su acceso/}).waitFor();await t.page.locator('[data-action="access-confirm"]').click();
  await t.page.getByText(/venció o ya se usó/).waitFor();assert.deepEqual(t.errors,[]);await t.c.close();
- await browser.close();console.log('Acceso: 4 flujos correctos.');
+ // 5. La app ya estaba abierta y la persona toca su enlace
+ t=await open(browser,'');await t.page.getByRole('button',{name:'Ingresar'}).waitFor();
+ await t.page.evaluate(h=>{location.hash=h},'cx_acceso='+token+'&tipo=invite');
+ await t.page.getByRole('heading',{name:/Active su acceso/}).waitFor();assert.deepEqual(t.errors,[]);await t.c.close();
+ await browser.close();console.log('Acceso: 5 flujos correctos.');
 })().catch(e=>{console.error(e);process.exit(1)});

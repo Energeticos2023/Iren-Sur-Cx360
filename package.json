@@ -1,6 +1,6 @@
 {
   "name": "iren-sur-cx360",
-  "version": "2.8.0",
+  "version": "2.8.1",
   "private": true,
   "scripts": {
     "build": "node scripts/build.cjs",
