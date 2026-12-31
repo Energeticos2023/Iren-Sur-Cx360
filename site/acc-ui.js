@@ -1,4 +1,6 @@
 // Registro de revisiones ACC. CX360 no publica ni modifica Autodesk ACC.
+import issueControl from './issue-control.cjs';
+import {documentAudit} from './document-audit-ui.js';
 const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;','\'':'&#39;'}[c]));
 const field=(name,label,value='',type='text',extra='')=>'<label class="label" for="acc-'+name+'">'+esc(label)+'</label><input class="input" id="acc-'+name+'" name="'+name+'" type="'+type+'" value="'+esc(value)+'" '+extra+'>';
 const area=(name,label,value='',limit=6000)=>'<label class="label" for="acc-'+name+'">'+esc(label)+'</label><textarea class="input" id="acc-'+name+'" name="'+name+'" rows="3" maxlength="'+limit+'">'+esc(value)+'</textarea>';
@@ -22,7 +24,7 @@ export function accScreen({S},lead=''){
  const history=reviewSnapshots(S,q,sp,st,visible);
  const failed=S.accError||S.cmtError;
  return '<h2>Procedimientos y revisiones ACC</h2><p class="notice">Fuente oficial: Autodesk ACC. CX360 conserva una copia de seguimiento manual; no consulta ni publica en ACC automáticamente. La opinión especializada, el estado del flujo, el código del documento y la decisión final son conceptos distintos.</p>'+lead+
- '<div class="panel"><div class="row spread"><h3>Control documental interdisciplinario</h3>'+((S.member?.role!=='auditor')?btn('Registrar revisión','acc-new'):'')+'</div><p class="small muted">Fichas manuales: '+rows.length+' · Cotejadas: '+rows.filter(r=>r.verification_status==='COTEJADA').length+' · Actuaciones documentadas: '+entries.length+'</p>'+
+ documentAudit(S.cmtData)+'<div class="panel"><div class="row spread"><h3>Control documental interdisciplinario</h3>'+((S.member?.role!=='auditor')?btn('Registrar revisión','acc-new'):'')+'</div><p class="small muted">Fichas manuales: '+rows.length+' · Cotejadas: '+rows.filter(r=>r.verification_status==='COTEJADA').length+' · Actuaciones documentadas: '+entries.length+'</p>'+
  '<div class="filterbar"><div>'+field('search','Buscar ACC, expediente o Aconex',S.accQuery||'','search','placeholder="2641 o código de procedimiento"')+
  '</div><div>'+sel('specialty','Especialidad',{ALL:'Todas',...SPEC},sp||'ALL')+
  '</div><div>'+sel('status','Estado del flujo',{ALL:'Todos',...STATES},st||'ALL')+
@@ -118,6 +120,7 @@ function reviewSnapshots(S,q,sp,st,visible){
   const p=r.payload;
   if(p?.kind!=='acc_snapshot'||(sp&&p.specialty!==sp)||(st&&p.workflow_state!==st))continue;
   const list=p.issues||[];
+  const rc=issueControl.remediationCounts(list);
   const parent=p.previous_revision;
   const no=p.acc_review_number?'ACC #'+p.acc_review_number:'Sin número ACC registrado';
   const label=parent?parent.revision+' (ACC #'+parent.acc_review_number+') → '+p.document_revision+(p.acc_review_number?' ('+no+')':''):no+' · '+p.document_revision;
@@ -138,6 +141,7 @@ function reviewSnapshots(S,q,sp,st,visible){
     line([p.specialty,p.system_code,p.document_code].join(' · '))+
     line('Recomendación técnica: '+(p.opinion||'sin registro en CX360')+' · Decisión final: '+(OP[p.final_decision]||p.final_decision))+
     (p.scope_note?line(p.scope_note):'')+(p.next_action?line(p.next_action):'')+
+    line('Resultado técnico: '+rc.subsanada+' subsanadas · '+rc.parcial+' parcialmente subsanadas · '+rc.noSubsanada+' no subsanadas · '+rc.porVerificar+' sin resultado de subsanación acreditado. Cierre en ACC: '+rc.cierreOficial+'. Referencias internas: '+rc.internas+'.')+
     (list.length?'<details'+(q?' open':'')+'><summary>Incidencias ('+filtered.length+' de '+list.length+')</summary>'+filtered.map(detail).join('')+'</details>':'<p class="small muted">Sin incidencias cargadas en CX360.</p>')+
     '<p class="small muted">'+esc(r.source_ref)+'</p></article>');
  }

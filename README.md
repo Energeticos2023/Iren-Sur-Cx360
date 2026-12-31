@@ -1,5 +1,7 @@
 # IREN Sur CX360
 
+Control documental (v2.9): inventario privado con huellas digitales, pendientes de lectura y discrepancias; contadores independientes de subsanación técnica y cierre ACC. Ver [control documental](docs/CONTROL_DOCUMENTAL.md) y [continuidad](AGENTS.md).
+
 Control privado del comisionamiento del Hospital de Contingencia IREN Sur. Versión 2 para piloto y activación; no implica aceptación de operación de campo ni autoriza energización.
 
 Titular declarado y administrador designado: Ing. José Rafael Zeña Peche, especialista IIEE y líder de comisionamiento por ANIN, jose.zena.p@uni.pe. Designación no equivale a cuenta autenticada, custodia institucional o decisión contractual. Nómina adicional pendiente; no se enviaron invitaciones.

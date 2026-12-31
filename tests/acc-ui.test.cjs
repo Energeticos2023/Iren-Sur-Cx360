@@ -1,10 +1,6 @@
 const test=require('node:test');
 const assert=require('node:assert/strict');
-const fs=require('node:fs');
-const path=require('node:path');
-const source=fs.readFileSync(path.join(__dirname,'../site/acc-ui.js'),'utf8');
-const url='data:text/javascript;base64,'+Buffer.from(source).toString('base64');
-const ui=import(url);
+const ui=import('../site/acc-ui.js');
 test('pantalla ACC sin fichas distingue ausencia de datos de cero revisiones oficiales',async()=>{
  const {accScreen}=await ui;
  const html=accScreen({S:{member:{role:'admin',user_id:'u'},snapshot:{members:[]},accRows:[],accEntries:[]}});
