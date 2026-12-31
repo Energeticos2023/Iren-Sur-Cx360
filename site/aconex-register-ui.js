@@ -3,11 +3,12 @@
 import ax from './aconex-core.cjs';
 import ag from './agenda-core.cjs';
 import sc from './specialty-core.cjs';
+import pr from './process-core.cjs';
 import {icons} from './ui-icons.js';
 import {aconexInventory} from './aconex-inventory-ui.js';
 const {SPECS} = sc, {dmy, PARTIES} = ax;
 const n = (k, one, many) => `${k} ${k === 1 ? one : many}`;
-const badge = spec => SPECS[spec] ? `<span class="sbadge tone-${SPECS[spec].tone}">${icons[spec]}<b>${spec}</b></span>` : '';
+export const badge = spec => SPECS[spec] ? `<span class="sbadge tone-${SPECS[spec].tone}">${icons[spec]}<b>${spec}</b></span>` : '';
 const recs = c => c.S.cmtData?.records || [];
 const TONE_CHIP = {red: 'red', orange: 'orange', green: 'green'};
 const TABS = [['pendientes', 'Quién debe responder'], ['defectos', 'Defectos (NOD)'], ['alertas', 'Alertas tempranas'], ['pruebas', 'Avisos y resultados'], ['programa', 'Programa y Plan'], ['equipo', 'Equipo designado'], ['correos', 'Correos'], ['registro', 'Registro manual']];
@@ -20,14 +21,14 @@ function ref(c, code, reg = ax.register(recs(c))) {
   const t = m ? `${m.subject}. ${dmy(m.on)}` : code;
   return url ? `<a class="axref" href="${c.h(url)}" target="_blank" rel="noopener noreferrer" title="${c.h(t)}">${c.h(code)}</a>` : `<span class="axref">${c.h(code)}</span>`;
 }
-const refs = (c, list, reg) => (list || []).map(x => ref(c, x, reg)).join(', ');
+export const refs = (c, list, reg = ax.register(recs(c))) => (list || []).map(x => ref(c, x, reg)).join(', ');
 const cutNote = (c, reg) => `<p class="small muted">Aconex consultado el ${c.h(dmy(reg.cut))}. Si hubo movimientos posteriores, manda Aconex.</p>`;
-function specFilter(c, spec) {
+export function specFilter(c, spec) {
   return `<div class="sysfilter agenda-filter" role="group" aria-label="Filtrar por especialidad">${[['', 'Todo el equipo'], ...Object.keys(SPECS).map(k => [k, SPECS[k].short])].map(([k, t]) => `<button type="button" class="fchip${k === spec ? ' on' : ''}" aria-pressed="${k === spec}" data-action="agenda-spec:${k}">${c.h(t)}</button>`).join('')}</div>`;
 }
 
 // ---------- Pendientes ----------
-function pendRow(c, x, reg, party = false) {
+export function pendRow(c, x, reg = ax.register(recs(c)), party = false) {
   const {h} = c;
   const head = x.title ? `${x.title}${x.revision ? ' · ' + x.revision : ''}${x.acc ? ' · ACC #' + x.acc : ''}` : '';
   return `<li class="axp"><div class="axp-main">${head ? `<strong>${x.procedure ? `<button type="button" class="linkbtn" data-action="proc-open:${h(x.procedure)}">${h(head)}</button>` : h(head)}</strong>` : ''}<p>${party ? `<b>${h(PARTIES[x.by] || x.by)}:</b> ` : ''}${h(x.what)}.</p>${x.note ? `<p class="small muted">${h(x.note)}</p>` : ''}<p class="axp-ref">${x.specialties.map(badge).join('')}<span>${refs(c, [x.ref, ...x.refs], reg)}</span></p></div>
@@ -98,8 +99,10 @@ export function planBlock(c) {
   const reg = ax.register(recs(c)), p = reg?.plan;
   if (!p) return '';
   const {h} = c, due = ax.pending(recs(c), c.today).find(x => x.ref === p.ref);
-  return `<div class="section panel"><h3>${h(p.title)} del Contratista</h3><p><span class="chip ${p.status === 'ACEPTADO' ? 'green' : p.status === 'RECHAZADO' ? 'red' : 'orange'}">${h(ax.DECISIONS[p.status] || p.status)}</span> el ${h(dmy(p.decided_on))}, ACC #${h(p.acc)}, con ${n(p.unresolved, 'incidencia sin resolver', 'incidencias sin resolver')}.${due ? ` El Contratista debía responder el ${h(dmy(due.due))}: <span class="late">${h(due.state.label.toLowerCase())}</span>.` : ''}</p>${trailHtml(c, p.trail, reg)}</div>`;
+  return `<div class="section panel"><h3>${h(p.title)} del Contratista</h3><p><span class="chip ${p.status === 'ACEPTADO' ? 'green' : p.status === 'RECHAZADO' ? 'red' : 'orange'}">${h(ax.DECISIONS[p.status] || p.status)}</span> el ${h(dmy(p.decided_on))}, ACC #${h(p.acc)}, con ${n(p.unresolved, 'incidencia sin resolver', 'incidencias sin resolver')}.${due ? ` El Contratista debía responder el ${h(dmy(due.due))}: <span class="late">${h(due.state.label.toLowerCase())}</span>.` : ''}</p>${planNote(c)}${trailHtml(c, p.trail, reg)}</div>`;
 }
+// Aclaración sobre lo que se tramitó como Plan, si la revisión del Alcance la registró.
+const planNote = c => { const note = pr.compliance(recs(c))?.plan_note; return note ? `<p class="act-note">${c.h(note)}</p>` : ''; };
 function programTab(c, reg) {
   const s = reg.seal;
   return `${planBlock(c)}${s ? `<div class="section panel"><h3>SEAL</h3><p>${c.h(s.letter)}: pide inspección y pruebas para el ${c.h(dmy(s.requested_for))} (${ref(c, s.request_ref, reg)}). <b>${s.confirmed ? 'Confirmado por SEAL.' : 'No se encontró en Aconex la confirmación de SEAL.'}</b></p></div>` : ''}${acceptedBlock(c)}${scheduleReview(c)}${cutNote(c, reg)}`;

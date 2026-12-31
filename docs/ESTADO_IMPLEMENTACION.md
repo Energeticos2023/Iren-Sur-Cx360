@@ -1,3 +1,17 @@
+# CX360 v2.12 — Estado del proceso y cumplimiento del Alcance, 31/12/2026
+
+- Nueva pantalla **Estado del proceso** y franja en **Hoy**: situación del Plan, los procedimientos, el cronograma, las pruebas y el Alcance, con quién responde, plazo y acceso al detalle.
+- **Alcance**: matriz de exigencias del contrato con numeral, situación, qué se encontró, qué falta y responsable. Situaciones: no cumple, observado, sin evidencia, por verificar, aún no corresponde y cumple. «Sin evidencia» no afirma que el documento no exista.
+- **Por sistema**: fecha en el cronograma, procedimiento, defectos y respuestas abiertas, y qué falta. **Qué falta**: exigencias sin un pedido registrado, lo ya notificado con su plazo y las entregas posteriores.
+- Se recalculan con los registros vigentes: procedimientos frente al cronograma, avisos de prueba, defectos abiertos, sistemas sin actividad y fechas que dependen de la SC3 proyectada. El resto de la matriz vale a su fecha de corte.
+- El titular nunca afirma cumplimiento mientras quede algo sin acreditar. La matriz es una lectura interna: no califica incumplimiento contractual, no libera pruebas ni autoriza energización.
+- La diferencia entre las partes sobre el Anexo 12 se muestra con las posiciones y las secciones del contrato que la tocan. La interpretación la define el GP.
+- **Asistente**: responde cómo va el proceso, si se cumple el Alcance y qué falta. Las preguntas sobre un sistema o un método siguen su camino habitual. Impresión y descarga en CSV.
+- Datos en un registro privado de tipo `scope_compliance` (`cut, aconex_cut, plan_note, groups[], docs[], catalog[], sc3, dispute, rows[], limits[]`). Cada fila: `id, group, req, src[], status, seen, gap, by, due|due_rule, refs[], links[], live, systems[], specialties[]`. Sin ese registro, la pantalla lo indica y la franja no aparece.
+- Pruebas: `process-core` (datos sintéticos) y `browser-process` (escritorio y móvil, servidor simulado, sin escrituras). No se probó con cuentas reales de los especialistas.
+
+---
+
 # CX360 v2.11 — Defectos notificados y ampliación del registro Aconex, 30/12/2026
 
 - Nueva pestaña **Defectos (NOD)** en Aconex y pendientes: defectos abiertos que afectan a sistemas por comisionar, quién sigue según el último correo del hilo, plazo y enlace al original. Las cerradas quedan aparte. El cierre lo decide la Supervisión.

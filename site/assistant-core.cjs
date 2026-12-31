@@ -3,6 +3,9 @@
 
 const SUGGESTIONS = [
   '¿Qué toca hoy?',
+  '¿Cómo va el proceso de comisionamiento?',
+  '¿Se cumple el Alcance?',
+  '¿Qué falta para la SC3?',
   '¿Qué respuestas están vencidas en Aconex?',
   '¿Qué debe responder la Supervisión?',
   '¿Qué defectos (NOD) siguen abiertos?',

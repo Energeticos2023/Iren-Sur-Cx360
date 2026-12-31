@@ -94,6 +94,7 @@ export function homeScreen(c, extras = {}) {
   if (late) risk.push(`${n(late, 'tiene vencida la fecha del aviso al Supervisor', 'tienen vencida la fecha del aviso al Supervisor')}`);
   return `${head}
   <div class="agenda-sum"><p>${summary.join(' ')}${risk.length ? ` De ellas, ${risk.join('; ')}.` : ''}</p><p class="small muted">Fechas del ${h(refLabel(g))}, propuesta en revisión. No es programa aceptado, no libera pruebas ni autoriza energización.</p></div>
+  ${extras.top || ''}
   <section aria-labelledby="ag-now"><h3 id="ag-now" class="agenda-h">Para hoy</h3>${g.now.length ? g.now.map((x, i) => card(c, g, x, i === 0 && Boolean(spec))).join('') : `<p class="agenda-none">Sin actividades en curso.${g.next[0] || g.later[0] ? ` La siguiente es <b>${h((g.next[0] || g.later[0]).activity.title)}</b>, el ${h(fmt((g.next[0] || g.later[0]).activity.proposed_start))}.` : ''}</p>`}</section>
   <section aria-labelledby="ag-next"><h3 id="ag-next" class="agenda-h">Próximos ${g.horizon} días</h3>${g.next.length ? `<div class="act-rows">${g.next.map(x => row(c, g, x)).join('')}</div>` : '<p class="agenda-none">Ninguna actividad empieza en este plazo.</p>'}</section>
   ${axr.homeBlock(c, spec)}
