@@ -4,6 +4,7 @@ import ax from './aconex-core.cjs';
 import ag from './agenda-core.cjs';
 import sc from './specialty-core.cjs';
 import {icons} from './ui-icons.js';
+import {aconexInventory} from './aconex-inventory-ui.js';
 const {SPECS} = sc, {dmy, PARTIES} = ax;
 const n = (k, one, many) => `${k} ${k === 1 ? one : many}`;
 const badge = spec => SPECS[spec] ? `<span class="sbadge tone-${SPECS[spec].tone}">${icons[spec]}<b>${spec}</b></span>` : '';
@@ -117,7 +118,7 @@ function mailsTab(c, reg) {
   return `<div class="filterbar"><label>Buscar código, asunto o fecha<input class="input" id="axr-query" type="search" value="${h(q)}" placeholder="Ej.: gases, PCom-0085, 28/12/2026"></label>${button('Buscar', 'axr-search', 'btn ghost')}${q ? button('Limpiar', 'axr-clear', 'btn ghost') : ''}</div>
    <p class="small muted">${n(list.length, 'correo', 'correos')} de ${(reg.mails || []).length}. El enlace abre el original con su propia cuenta de Aconex.</p>
    <div class="panel"><div class="tablewrap"><table class="rtable mails"><thead><tr><th>Fecha</th><th>Código</th><th>Asunto</th><th>Estado</th><th>Plazo</th></tr></thead><tbody>${list.map(m => `<tr><td data-l="Fecha">${h(dmy(m.on))}</td><td>${ref(c, m.ref, reg)}</td><td>${h(m.subject)}</td><td data-l="Estado">${h(m.status === 'N/A' ? 'No requiere' : m.status)}</td><td data-l="Plazo">${m.due ? h(dmy(m.due)) : '—'}</td></tr>`).join('') || '<tr><td colspan="5">Sin coincidencias.</td></tr>'}</tbody></table></div></div>
-   ${reg.limits?.length ? `<details class="agenda-later"><summary>Qué falta en este registro</summary><ul class="plain">${reg.limits.map(x => `<li>${h(x)}</li>`).join('')}</ul></details>` : ''}`;
+   ${reg.limits?.length ? `<details class="agenda-later"><summary>Qué falta en este registro</summary><ul class="plain">${reg.limits.map(x => `<li>${h(x)}</li>`).join('')}</ul></details>` : ''}${aconexInventory(c)}`;
 }
 
 // ---------- Pantalla ----------
