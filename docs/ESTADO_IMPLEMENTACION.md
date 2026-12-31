@@ -1,3 +1,19 @@
+# CX360 v2.10 — Aconex y pendientes, 30/12/2026
+
+- **Aconex y pendientes** reemplaza la pantalla de comunicaciones cuando existe un registro `aconex_register` en la tabla privada de revisiones. Muestra quién debe responder y hasta cuándo, alertas tempranas y sus compromisos, avisos de prueba (NPI) y resultados (NRP), cronograma aceptado frente a la propuesta, Plan de Comisionamiento, equipo designado e índice de correos con enlace al original. El registro manual anterior sigue en su pestaña. Sin registro cargado, la pantalla anterior no cambia.
+- El vencimiento se calcula cada día con la fecha de Lima; el contenido vale a la fecha de corte del registro. CX360 no consulta, envía ni responde correos.
+- **Decisión del GP**: `final_decision` manda sobre la recomendación individual. Estados del procedimiento: sin registro, rechazado, observado, en revisión, aceptado con comentarios y aceptado. «Aceptado con comentarios» no se muestra en verde y ningún estado equivale a liberación.
+- Cada procedimiento muestra el total oficial de incidencias al cierre del flujo, separado del detalle cargado, que puede ser parcial, y su recorrido en Aconex.
+- **Hoy, fichas, cronograma, sistemas y Plan Cx** incorporan las condiciones oficiales que afectan a cada actividad y las observaciones notificadas al cronograma.
+- **Asistente**: responde con el registro sobre pendientes, alertas, avisos, equipo designado, programa, Plan y códigos de correo. Las preguntas de método siguen buscando en los documentos.
+- La diferencia entre las partes sobre la aplicación del Anexo 12 se muestra como diferencia, no como criterio cerrado.
+- Los antecedentes cotejados con el correo original se distinguen de los que siguen por cotejar.
+- Datos solo en tablas privadas, con respaldo previo, carga aditiva con control de versión y comprobación de lectura campo por campo. La retroalimentación interna de ANIN no se cargó. El repositorio no contiene correos, códigos, nombres ni fechas del proyecto.
+- Pruebas: `aconex-core` (datos sintéticos) y `browser-aconex` (escritorio y móvil, servidor simulado, sin escrituras). No se probó con cuentas reales de los especialistas.
+- Pendiente: actualizar el registro cuando haya nuevos correos y cargar el detalle de incidencias que solo se exporta desde ACC.
+
+---
+
 # CX360 v2.8 — Agenda del equipo, procedimientos frente al cronograma y acceso, 30/12/2026
 
 - **Hoy** responde qué toca, qué viene en 14 días y qué falta para cada actividad: procedimiento registrado y su estado, fecha límite del aviso al Supervisor (Anexo 12, num. 3 o), cambio frente a la primera versión y lista de comprobación de la matriz de alcance. El especialista entra con su especialidad ya filtrada; el coordinador ve a todo el equipo.

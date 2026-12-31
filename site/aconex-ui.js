@@ -65,16 +65,17 @@ export function historicSection(c){
  const S=c.S, query=(S.aconexQuery||'').trim().toLowerCase(),sp=S.aconexSpec||'';
  const active=(S.aconexHistorico||[]).filter(r=>r.estado_cotejo!=='DESCARTADO'&&r.relacion_cx==='DIRECTA_CX');
  const selected=active.filter(r=>(!sp||r.especialidad===sp||!r.especialidad)&&(!query||[r.codigo,r.asunto,r.concepto,(r.codigos_relacionados||[]).join(' ')].join(' ').toLowerCase().includes(query)));
- const renderRows=selected.map(r=>'<article class="listitem"><div class="row spread"><strong>'+esc(r.codigo)+'</strong><span class="chip orange">Por cotejar en Aconex</span></div>'+
+ const ok=r=>r.estado_cotejo==='COTEJADO';
+ const renderRows=selected.map(r=>'<article class="listitem"><div class="row spread"><strong>'+esc(r.codigo)+'</strong><span class="chip '+(ok(r)?'green">Cotejado en Aconex':'orange">Por cotejar en Aconex')+'</span></div>'+
  '<p><b>'+esc(r.asunto)+'</b></p><p class="small">'+esc(r.concepto)+'</p>'+
  '<small>Emisor: '+esc(r.emisor)+' · Especialidad: '+esc(r.especialidad||'Multidisciplinario')+
  ' · Fecha: '+esc(r.fecha_documento||'NO VERIFICADA')+' · Etapa: '+esc(r.etapa)+'</small>'+
- ((r.codigos_relacionados||[]).length?'<small>Códigos relacionados (no verificados): '+esc(r.codigos_relacionados.join(', '))+'</small>':'')+
- '<small>Fuente: conversaciones anteriores; documento original pendiente de cotejo. No acredita emisión ni aceptación.</small></article>').join('');
+ ((r.codigos_relacionados||[]).length?'<small>Códigos relacionados'+(ok(r)?'':' (no verificados)')+': '+esc(r.codigos_relacionados.join(', '))+'</small>':'')+
+ (ok(r)?'<small>Referencia: '+esc(r.referencia_oficial||'')+(/^https:\/\/[^@\s<>]+$/.test(r.url_oficial||'')?' · <a href="'+esc(r.url_oficial)+'" target="_blank" rel="noopener noreferrer">Abrir en Aconex</a>':'')+'</small></article>':'<small>Fuente: conversaciones anteriores; documento original pendiente de cotejo. No acredita emisión ni aceptación.</small></article>')).join('');
  return '<section class="panel section" aria-label="Histórico de comisionamiento">'+
  '<h3>Antecedentes específicos de comisionamiento</h3>'+
- '<p class="notice">Solo comunicaciones cuyo asunto identificado trata sobre planificación, responsabilidades, pruebas o ejecución del Cx. Se excluyeron asuntos de diseño, SPDA, sustitución de transformador, luminarias temporales y códigos sin concepto corroborado. Esta lista aún requiere cotejo en Oracle Aconex.</p>'+
+ '<p class="notice">Solo comunicaciones cuyo asunto identificado trata sobre planificación, responsabilidades, pruebas o ejecución del Cx. Se excluyeron asuntos de diseño, SPDA, sustitución de transformador, luminarias temporales y códigos sin concepto corroborado. Lo marcado «Por cotejar» aún debe confirmarse en Oracle Aconex.</p>'+
  (S.aconexHistoricoError?'<p class="notice error">'+esc(S.aconexHistoricoError)+'</p>':'')+
- '<p class="small muted">Referencias pertinentes visibles: '+selected.length+'. No equivalen a comunicaciones oficialmente verificadas.</p>'+
+ '<p class="small muted">Referencias pertinentes visibles: '+selected.length+'. Cotejadas con el correo original: '+selected.filter(ok).length+'.</p>'+
  (renderRows||'<p class="muted">No se identificaron antecedentes de Cx con los filtros seleccionados.</p>')+'</section>';
 }

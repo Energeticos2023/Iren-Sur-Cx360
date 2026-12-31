@@ -139,7 +139,8 @@ function reviewSnapshots(S,q,sp,st,visible){
     line(p.document_revision+' · '+i.action)+(i.pages?line('Páginas: '+i.pages):'')+'</details>';
   cards.push('<article class="panel section"><h3>'+esc(label)+' · '+esc(p.title)+'</h3>'+
     line([p.specialty,p.system_code,p.document_code].join(' · '))+
-    line('Recomendación técnica: '+(p.opinion||'sin registro en CX360')+' · Decisión final: '+(OP[p.final_decision]||p.final_decision))+
+    line('Recomendación técnica: '+(p.opinion||'sin registro en CX360')+' · Decisión final: '+(OP[p.final_decision]||p.final_decision)+(p.final_decision_ref?' ('+p.final_decision_ref+')':''))+
+    (Number.isInteger(p.aconex?.unresolved)?line('Al cerrar el flujo, ACC registró '+p.aconex.unresolved+' incidencias sin resolver. El detalle cargado aquí puede ser parcial.'):'')+
     (p.scope_note?line(p.scope_note):'')+(p.next_action?line(p.next_action):'')+
     line('Resultado técnico: '+rc.subsanada+' subsanadas · '+rc.parcial+' parcialmente subsanadas · '+rc.noSubsanada+' no subsanadas · '+rc.porVerificar+' sin resultado de subsanación acreditado. Cierre en ACC: '+rc.cierreOficial+'. Referencias internas: '+rc.internas+'.')+
     (list.length?'<details'+(q?' open':'')+'><summary>Incidencias ('+filtered.length+' de '+list.length+')</summary>'+filtered.map(detail).join('')+'</details>':'<p class="small muted">Sin incidencias cargadas en CX360.</p>')+

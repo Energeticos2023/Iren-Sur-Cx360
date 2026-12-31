@@ -1,5 +1,7 @@
 # IREN Sur CX360
 
+Aconex y pendientes (v2.10): quién debe responder y hasta cuándo, alertas tempranas, avisos y resultados de prueba, cronograma aceptado, equipo designado e índice de correos, desde el registro privado. CX360 no consulta ni escribe en Aconex. Ver [estado de implementación](docs/ESTADO_IMPLEMENTACION.md).
+
 Control documental (v2.9): inventario privado con huellas digitales, pendientes de lectura y discrepancias; contadores independientes de subsanación técnica y cierre ACC. Ver [control documental](docs/CONTROL_DOCUMENTAL.md) y [continuidad](AGENTS.md).
 
 Control privado del comisionamiento del Hospital de Contingencia IREN Sur. Versión 2 para piloto y activación; no implica aceptación de operación de campo ni autoriza energización.
@@ -26,7 +28,7 @@ npm run preview
 npm run deploy:pages   # publicación manual alternativa
 ```
 
-Prueba de navegador (Chrome + Playwright, API simulada): `node scripts/preview.cjs & node tests/browser-plan.cjs && node tests/browser-assistant.cjs && node tests/browser-access.cjs`. Las rutas de Chrome y Playwright se indican con `CX360_CHROME` y `CX360_PLAYWRIGHT`. Con el lote privado local: `CX360_SEED=private/catalog/seed_plancx_v3.json node tests/browser-plan.cjs`.
+Prueba de navegador (Chrome + Playwright, API simulada): `node scripts/preview.cjs & node tests/browser-plan.cjs && node tests/browser-assistant.cjs && node tests/browser-access.cjs && node tests/browser-aconex.cjs`. Las rutas de Chrome y Playwright se indican con `CX360_CHROME` y `CX360_PLAYWRIGHT`. Con el lote privado local: `CX360_SEED=private/catalog/seed_plancx_v3.json node tests/browser-plan.cjs`.
 
 Servir dist/, nunca la raíz del repositorio ni site/ directamente. site/mobile.js es la entrada actual; site/app.js y pruebas históricas se conservan como antecedente. Dependencias fijadas y lockfile; sin dependencias CDN en la aplicación publicada.
 

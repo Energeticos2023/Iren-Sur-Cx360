@@ -60,9 +60,9 @@ function procedures(records) {
     const item = {
       code: r.code, document: p.document_code, revision: p.document_revision || p.revision || '',
       title: p.short_title || p.title || p.document_code, specialty: p.specialty || '',
-      systems: p.systems || [p.system_code || p.system].filter(Boolean), covers: p.covers || '',
+      also: p.also_specialties || [], systems: p.systems || [p.system_code || p.system].filter(Boolean), covers: p.covers || '',
       acc: p.acc_review_number || p.acc_review || '', opinion: p.opinion || '', opinion_note: p.opinion_note || '',
-      decision: p.final_decision || 'NO_VERIFICADA', next: p.next_action || p.critical_control || '',
+      decision: p.final_decision || 'NO_VERIFICADA', decision_ref: p.final_decision_ref || '', decided: dayOf(p.final_decision_on), aconex: p.aconex || null, next: p.next_action || p.critical_control || '',
       issues, counts: issueCounts(issues),
       captured: dayOf(p.issue_snapshot_on || p.source_captured_on || p.date), due: p.review_due_on || '', issued: dayOf(p.document_date), full,
     };
@@ -81,19 +81,24 @@ function proceduresFor(activity, procs) {
 // Estado documental de la actividad. Nunca devuelve «liberada»: la liberación exige más que el procedimiento.
 const DOC_STATES = {
   sin: {label: 'Sin procedimiento registrado', tone: 'red', hint: 'No figura en CX360. Compruebe en ACC y Aconex: la ausencia aquí no prueba que no exista.'},
+  rechazado: {label: 'Procedimiento rechazado', tone: 'red', hint: 'El Gerente de Proyecto lo devolvió. Falta que el Contratista presente la nueva revisión. No usar para ejecutar.'},
   observado: {label: 'Procedimiento observado', tone: 'red', hint: 'Tiene observaciones sin cerrar o recomendación de rechazo. No usar para ejecutar.'},
   revision: {label: 'Procedimiento en revisión', tone: 'orange', hint: 'Falta el pronunciamiento de los especialistas y la decisión del Gerente de Proyecto.'},
+  comentarios: {label: 'Procedimiento aceptado con comentarios', tone: 'orange', hint: 'El Gerente de Proyecto lo aceptó con comentarios. Faltan levantar las incidencias y los demás requisitos de la prueba.'},
   aceptado: {label: 'Procedimiento aceptado', tone: 'green', hint: 'Faltan los demás requisitos: liberación previa, instrumentos, SSOMA, personal y testigos.'},
 };
+// La decisión final registrada manda sobre la recomendación individual y sobre las incidencias cargadas.
 function procedureState(p) {
-  if (/^ACEPTADO/.test(p.decision)) return 'aceptado';
-  if (/RECHAZ/i.test(p.opinion) || /RECHAZ/i.test(p.decision) || p.counts.pending > 0) return 'observado';
+  if (p.decision === 'ACEPTADO') return 'aceptado';
+  if (/^ACEPTADO/.test(p.decision)) return 'comentarios';
+  if (/RECHAZ/i.test(p.decision)) return 'rechazado';
+  if (/RECHAZ/i.test(p.opinion) || p.counts.pending > 0) return 'observado';
   return 'revision';
 }
 function documentState(activity, procs) {
   const list = proceduresFor(activity, procs);
   if (!list.length) return {key: 'sin', ...DOC_STATES.sin, list};
-  const order = ['observado', 'revision', 'aceptado'];
+  const order = ['rechazado', 'observado', 'revision', 'comentarios', 'aceptado'];
   const key = order.find(k => list.some(p => procedureState(p) === k));
   return {key, ...DOC_STATES[key], list};
 }
@@ -126,7 +131,7 @@ function agenda({cmt, records, today, specialty = '', horizon = HORIZON}) {
   }).filter(x => !specialty || x.specs.includes(specialty))
     .sort((a, b) => String(a.activity.proposed_start).localeCompare(String(b.activity.proposed_start)) || String(a.activity.source_code).localeCompare(String(b.activity.source_code)));
   const by = p => items.filter(x => x.phase === p);
-  const mine = p => !specialty || p.specialty === specialty || items.some(x => x.doc.list.includes(p));
+  const mine = p => !specialty || p.specialty === specialty || p.also.includes(specialty) || items.some(x => x.doc.list.includes(p));
   return {current, previous, first, versions: list, removed: delta.removed, procs: procs.filter(mine), items, now: by('now'), next: by('next'), later: by('later'), past: by('past'), invalid: by('invalid'), today, end, horizon};
 }
 // Sistemas del catálogo que ninguna actividad del cronograma menciona.
@@ -184,6 +189,8 @@ function countsText(c) {
   if (c.closed) parts.push(plural(c.closed, 'cerrada', 'cerradas'));
   return parts.join(', ') || 'sin incidencias registradas';
 }
+// Total oficial al cierre del flujo, si consta; el detalle cargado puede ser parcial.
+const officialText = p => p.aconex && Number.isInteger(p.aconex.unresolved) ? `${plural(p.aconex.unresolved, 'incidencia sin resolver', 'incidencias sin resolver')} en ACC${p.decided ? ' al ' + dmy(p.decided) : ''}` : '';
 const range = a => a.proposed_start === a.proposed_finish ? dmy(a.proposed_start) : `${dmy(a.proposed_start)} al ${dmy(a.proposed_finish)}`;
 function answer(question, input) {
   const it = intent(question);
@@ -197,7 +204,7 @@ function answer(question, input) {
   if (it.kind === 'procedimiento') {
     const procs = g.procs.filter(p => !it.systems.length || p.systems.some(ref => it.systems.some(s => sc.refIncludes(ref, s))));
     if (!procs.length) return {answer: `**No hay un procedimiento registrado en CX360 para esa consulta.** Compruebe en ACC y Aconex: la ausencia aquí no prueba que no exista.\n\n${foot}`, intent: it};
-    const lines = procs.map(p => `- **${p.title}** (${p.document.slice(-9)}, ${p.revision}${p.acc ? ', ACC #' + p.acc : ''}): ${DOC_STATES[procedureState(p)].label.toLowerCase()}. ${countsText(p.counts)}. Corte del ${dmy(p.captured)}${isStale(p.captured, input.today) ? ', vuelva a consultar ACC' : ''}.${p.next ? '\n- Siguiente acción: ' + p.next : ''}`);
+    const lines = procs.map(p => `- **${p.title}** (${p.document.slice(-9)}, ${p.revision}${p.acc ? ', ACC #' + p.acc : ''}): ${DOC_STATES[procedureState(p)].label.toLowerCase()}. ${officialText(p) ? officialText(p) + '. Detalle cargado: ' : ''}${countsText(p.counts)}. Corte del ${dmy(p.captured)}${!p.decision_ref && isStale(p.captured, input.today) ? ', vuelva a consultar ACC' : ''}.${p.aconex?.pending ? `\n- Responde: ${{CONTRATISTA: 'Contratista', SUPERVISION: 'Supervisión', ANIN: 'ANIN'}[p.aconex.pending.by] || p.aconex.pending.by}. ${p.aconex.pending.what}${p.aconex.pending.due ? `. Plazo: ${dmy(p.aconex.pending.due)}` : ''} (${p.aconex.pending.ref}).` : ''}${p.next ? '\n- Siguiente acción: ' + p.next : ''}`);
     return {answer: lines.join('\n'), intent: it};
   }
   const line = x => `- **${x.activity.title}** · ${range(x.activity)} · ${x.doc.label.toLowerCase()}${x.notice && x.phase !== 'now' ? ` · aviso al Supervisor a más tardar el ${dmy(x.notice.by)}${x.notice.status === 'VENCIDO' ? ' (vencido)' : ''}` : ''}`;
@@ -214,4 +221,4 @@ function answer(question, input) {
   return {answer: out.join('\n'), intent: it};
 }
 
-module.exports = {NOTICE_DAYS, HORIZON, STALE_DAYS, DOC_STATES, schedules, compare, activityKey, issueCounts, procedures, proceduresFor, procedureState, documentState, notice, specialtiesOf, agenda, uncovered, checklist, isStale, intent, answer, countsText, splitCodes};
+module.exports = {NOTICE_DAYS, HORIZON, STALE_DAYS, DOC_STATES, schedules, compare, activityKey, issueCounts, procedures, proceduresFor, procedureState, documentState, notice, specialtiesOf, agenda, uncovered, checklist, isStale, intent, answer, countsText, officialText, splitCodes};

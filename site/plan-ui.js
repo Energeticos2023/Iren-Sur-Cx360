@@ -13,7 +13,7 @@ export function catalogPanel(c){
  return `<div class="panel section"><h3>Catálogo provisional del Plan Cx C01 V3</h3><p>${b.available} registros disponibles (${b.loaded} ya cargados): 40 sistemas, 50 protocolos de campo con los ítems de los formatos de los Anexos 1 a 5, 55 pruebas (27 presenciadas), hitos, paquetes, capacitación, OyM, decisiones, riesgos, inconsistencias y criterios por precisar.</p><p class="small muted">Se cargan como BORRADOR / NO INICIADO con su autoría y quedan en el historial. No constituyen cronograma aceptado ni liberan pruebas.</p>${button('Cargar catálogo en CX360','catalog-load:PLANCX-V3')}</div>`;
 }
 
-export function planScreen(c){
+export function planScreen(c,lead=''){
  const {records,h,button,chip,today,disciplines,S}=c;
  const all=records();const has=all.some(r=>r.payload?.catalog_batch==='PLANCX-V3');
  const m=matrix(all,S.specialty),prots=records('protocol').filter(p=>!['REVOCADO','ARCHIVADO'].includes(p.state));
@@ -24,6 +24,7 @@ export function planScreen(c){
  const cell=ts=>ts.length?ts.map(t=>`<button type="button" class="mchip ${stateClass(t.state)}" data-action="edit:${h(t.id)}" title="${h(t.payload.code+' · '+t.payload.title+' · '+t.state)}">${h(t.payload.code)}<span>${h(STATE_SHORT[t.state]||t.state)}</span></button>`).join(''):'<span class="muted">—</span>';
  return `<h2>Plan Cx – línea base propuesta</h2>
  <div class="notice"><strong>CATÁLOGO PROVISIONAL · Plan Cx C01 V3 (borrador no emitido, 30/10/2026)</strong><p>Fechas, pruebas y protocolos de la línea base propuesta. No equivalen a cronograma aceptado, no liberan pruebas ni autorizan energización. La ejecución, la verificación y la aceptación se registran por separado.</p></div>
+ ${lead}
  ${catalogPanel(c)}
  ${has?'':'<p class="empty">El catálogo del Plan Cx aún no está cargado en los registros visibles.</p>'}
  <div class="grid kpis">${kpi('Sistemas',records('system').length,'Lista maestra cap. 8.1')}${kpi('Protocolos de campo',prots.length,`${pend} con criterios POR FIJAR (no publicables)`)}${kpi('Pruebas presenciadas (HP)',hp.length,`${f.counts.noticesOverdue} avisos ACONEX vencidos sin registrar`)}${kpi('Próximo hito',next?h(next.payload.code):'—',next?`${fmt(next.payload.planned_start)} · ${h(next.payload.title)}`:'Sin hitos futuros')}</div>

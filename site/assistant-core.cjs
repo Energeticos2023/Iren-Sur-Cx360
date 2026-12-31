@@ -3,6 +3,10 @@
 
 const SUGGESTIONS = [
   '¿Qué toca hoy?',
+  '¿Qué respuestas están vencidas en Aconex?',
+  '¿Qué debe responder la Supervisión?',
+  '¿Quién es el especialista de gases de la Supervisión?',
+  '¿Cuándo está programada la energización con SEAL?',
   '¿Qué actividades empiezan en las próximas dos semanas?',
   '¿En qué estado está el procedimiento de media tensión?',
   '¿Cuándo se comisionan los gases medicinales?',
