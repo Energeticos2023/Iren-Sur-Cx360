@@ -11,3 +11,8 @@ test('Inventario privado distingue extracción de revisión técnica y escapa su
  const html=documentAudit({records:[{payload:{kind:'document_audit',counts:{physical_files:2},files:[{path:'<script>',sha256:'abc',status:'extraído',low_text_pages:[2]}],findings:[{title:'<img>',description:'Pendiente',source:'<svg>'}]}}]});
  assert.match(html,/no acreditan revisión técnica completa/);assert.match(html,/Comprobar páginas 2/);assert.doesNotMatch(html,/<script>|<img>|<svg>/);
 });
+test('Hallazgos internos no se presentan con número oficial de incidencia ACC',async()=>{
+ const {accScreen}=await import('../site/acc-ui.js');
+ const html=accScreen({S:{member:{role:'auditor'},cmtData:{records:[{payload:{kind:'acc_snapshot',document_code:'SINT-1',document_revision:'C01',issues:[{id:'H01',title:'Sintético',status:'No registrada en ACC'}]}}]}}});
+ assert.match(html,/Ref\. interna H01/);assert.doesNotMatch(html,/#H01/);
+});

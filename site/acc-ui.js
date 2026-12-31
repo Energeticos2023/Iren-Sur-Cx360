@@ -133,7 +133,7 @@ function reviewSnapshots(S,q,sp,st,visible){
   visible.add(key);
   if(parent?.revision)visible.add(revisionKey({document_code:p.document_code,document_revision:parent.revision,acc_review_number:parent.acc_review_number}));
   const line=x=>'<p>'+esc(x)+'</p>';
-  const detail=i=>'<details class="listitem"><summary><strong>#'+esc(i.id)+' · '+esc(i.title)+'</strong> · '+esc(i.severity)+' · '+esc(i.result||i.status)+'</summary>'+
+  const detail=i=>'<details class="listitem"><summary><strong>'+(/^\d+$/.test(String(i.id))?'#':'Ref. interna ')+esc(i.id)+' · '+esc(i.title)+'</strong> · '+esc(i.severity)+' · '+esc(i.result||i.status)+'</summary>'+
     line([(/^no registrad/i.test(i.status)?'':'ACC: ')+i.status,i.cause,i.author,i.report_page&&'Reporte p. '+i.report_page].filter(Boolean).join(' · '))+
     (i.original?line((parent?.revision||'Antecedente')+' · '+i.original):'')+
     line(p.document_revision+' · '+i.action)+(i.pages?line('Páginas: '+i.pages):'')+'</details>';
