@@ -12,6 +12,7 @@ const cmt=[{code:'S',type:'schedule_review',payload:{issued_on:lima(-5),code_lab
  {code:'R',type:'technical_reference',payload:{kind:'aconex_register',cut:lima(0),scope_note:'Registro sintético.',url_template:'https://ejemplo.invalid/ver?id={id}',
   pending:[{id:'G',by:'SUPERVISION',what:'Revisar el resultado TIC',ref:'JYS-PSC-TRN-900005',due:lima(3),specialties:['TIC'],systems:['TI-91']}],
   warnings:[{id:'NAT 901',ref:'ANIN-EC-EWN-900004',last_ref:'ANIN-EC-RESEWN-900003',opened:lima(-30),status:'ABIERTA',title:'Riesgo sintético',summary:'Sigue abierta.',systems:['EL-91'],specialties:['IIEE'],agreements:[{what:'Entregar algo',owner:'CONTRATISTA',due:lima(-9),result:'PENDIENTE'}]}],
+  defects:[{id:'NOD 902',ref:'CNCI-PSC-NOD-900011',last_ref:'CNCI-PSC-NOD-900011',opened:lima(-8),status:'ABIERTA',turn:'CONTRATISTA',due:lima(9),title:'Falla sintética de cable',summary:'Corregir y repetir.',systems:['EL-91'],specialties:['IIEE']}],
   alerts:[],tests:{checked_on:lima(0),npi_from:lima(-60),npi_to:lima(0),npi_count:12,npi_commissioning:0,note:'Otros temas.',results:[]},
   accepted:{title:'Cronograma sintético',ref:'ANIN-EC-PCom-900006',decided_on:lima(-40),acc:'98',note:'Por confirmar.',rows:[{title:'Hito (SC3)',start:null,finish:lima(80),kind:'HITO'}]},
   team:[{name:'Persona Uno',org:'SUPERVISION',specialty:'TIC',role:'Supervisor',ref:'CNCI-PSC-QSC-900010'}],
@@ -38,7 +39,7 @@ const records=[['EL-91','IIEE'],['TI-91','TIC']].map(([code,specialty],i)=>({id:
   const body=page.locator('.axbody');
   if(member.specialty){assert.match(await body.innerText(),/Revisar el resultado TIC/);assert.doesNotMatch(await body.innerText(),/Presentar la C02/);await page.locator('[data-action="agenda-spec:"]').click()}
   assert.match(await body.innerText(),/Presentar la C02/);assert.match(await body.innerText(),/Vencido hace 1 día/);
-  for(const t of ['alertas','pruebas','programa','equipo','correos','registro']){await page.locator(`[data-action="axr-tab:${t}"]`).click();await fits(t)}
+  for(const t of ['defectos','alertas','pruebas','programa','equipo','correos','registro']){await page.locator(`[data-action="axr-tab:${t}"]`).click();await fits(t)}
   await page.locator('[data-action="axr-tab:correos"]').click();await page.fill('#axr-query','devolucion');await page.press('#axr-query','Enter');
   assert.equal(await page.locator('table.mails tbody tr').count(),1);assert.equal(await page.locator('table.mails a').getAttribute('href'),'https://ejemplo.invalid/ver?id=111');
   await page.locator('[data-action="axr-tab:pendientes"]').click();await page.locator('[data-action="proc-open:P1"]').click();await page.getByText('4 incidencias sin resolver en ACC').first().waitFor();await fits('procedimientos');

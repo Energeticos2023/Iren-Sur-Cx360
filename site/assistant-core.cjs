@@ -5,6 +5,7 @@ const SUGGESTIONS = [
   '¿Qué toca hoy?',
   '¿Qué respuestas están vencidas en Aconex?',
   '¿Qué debe responder la Supervisión?',
+  '¿Qué defectos (NOD) siguen abiertos?',
   '¿Quién es el especialista de gases de la Supervisión?',
   '¿Cuándo está programada la energización con SEAL?',
   '¿Qué actividades empiezan en las próximas dos semanas?',

@@ -170,9 +170,10 @@ const STATUS = /\b(incidencias?|observacion(es)?|observad[ao]s?|rechazad[ao]s?|e
 // Preguntas de método («¿cómo se mide…?») van siempre a los documentos, no a la agenda.
 const METHOD = /\b(como|criterios?|que pruebas|que se hace|instrumentos?|herramientas?|epp|equipos se usan|precomisionamiento|valores?|limites?|manual|capacita\w*|avis\w*|anticipacion|contener|contiene)\b/;
 
+// Sistemas que nombra una pregunta, por código o por término habitual.
+const systemsIn = question => { const q = fold(question); return [...new Set([...(String(question).toUpperCase().match(/\b(?:EL|SA|CI|ME|TI|EQ)-\d{2}\b/g) || []), ...TERMS.filter(([, re]) => re.test(q)).map(([c]) => c)])]; };
 function intent(question) {
-  const q = fold(question);
-  const systems = [...new Set([...(String(question).toUpperCase().match(/\b(?:EL|SA|CI|ME|TI|EQ)-\d{2}\b/g) || []), ...TERMS.filter(([, re]) => re.test(q)).map(([c]) => c)])];
+  const q = fold(question), systems = systemsIn(question);
   const specialty = SPEC_TERMS.find(([, re]) => re.test(q))?.[0] || '';
   if (METHOD.test(q) && !/\bcomo (va|van|esta|estan|sigue|siguen)\b/.test(q)) return null;
   if (WHEN.test(q)) return {kind: 'agenda', systems, specialty};
@@ -221,4 +222,4 @@ function answer(question, input) {
   return {answer: out.join('\n'), intent: it};
 }
 
-module.exports = {NOTICE_DAYS, HORIZON, STALE_DAYS, DOC_STATES, schedules, compare, activityKey, issueCounts, procedures, proceduresFor, procedureState, documentState, notice, specialtiesOf, agenda, uncovered, checklist, isStale, intent, answer, countsText, officialText, splitCodes};
+module.exports = {NOTICE_DAYS, HORIZON, STALE_DAYS, DOC_STATES, schedules, compare, activityKey, issueCounts, procedures, proceduresFor, procedureState, documentState, notice, specialtiesOf, agenda, uncovered, checklist, isStale, systemsIn, intent, answer, countsText, officialText, splitCodes};

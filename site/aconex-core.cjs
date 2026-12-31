@@ -54,12 +54,24 @@ function totals(list) {
   return {total: list.length, late: n('VENCIDO'), today: n('HOY'), soon: n('POR_VENCER'), open: n('SIN_PLAZO')};
 }
 
+// ---------- Defectos notificados por la Supervisión (NOD) ----------
+// `turn` indica quién debe el siguiente paso según el último correo del hilo. El cierre lo decide la Supervisión.
+function defects(records, today, {specialty = '', systems = null, closed = false} = {}) {
+  const order = {VENCIDO: 0, HOY: 0, POR_VENCER: 1, SIN_PLAZO: 2, EN_PLAZO: 3};
+  return (register(records)?.defects || []).filter(d => (d.status === 'CERRADA') === closed)
+    .filter(d => !specialty || !(d.specialties || []).length || d.specialties.includes(specialty))
+    .filter(d => !systems || touches(d.systems, systems))
+    .map(d => ({...d, specialties: d.specialties || [], systems: d.systems || [], state: dueStatus(d.due, today)}))
+    .sort((a, b) => Boolean(b.priority) - Boolean(a.priority) || order[a.state.key] - order[b.state.key] || String(a.due || '9').localeCompare(String(b.due || '9')) || a.id.localeCompare(b.id));
+}
+
 // ---------- Vínculo con las actividades del cronograma ----------
 const touches = (systems, own) => (systems || []).some(ref => own.some(code => sc.refIncludes(ref, code)));
 // Condiciones oficiales que afectan a los sistemas indicados.
 function conditions(records, systems) {
   const reg = register(records), sched = ag.schedules(records)[0], out = [];
   for (const a of reg?.alerts || []) if (touches(a.systems, systems)) out.push({tone: a.tone || 'orange', title: a.title, text: a.text, refs: a.refs || []});
+  for (const d of reg?.defects || []) if (d.status !== 'CERRADA' && touches(d.systems, systems)) out.push({tone: 'red', title: `${d.id}: defecto abierto`, text: [`${d.title}.`, d.action].filter(Boolean).join(' '), refs: [d.last_ref || d.ref]});
   for (const o of sched?.official_review?.items || []) if (touches(o.systems, systems)) out.push({tone: o.severity === 'CRITICA' ? 'red' : 'orange', title: `ANIN observó el cronograma (${o.id})`, text: o.text, refs: [sched.official_review.ref]});
   return out;
 }
@@ -100,9 +112,11 @@ const WHO = [['CONTRATISTA', /contratista|\bjys\b/], ['SUPERVISION', /supervisio
 const METHOD = /\b(como|criterios?|que pruebas|instrumentos?|herramientas?|epp|valores?|limites?|anticipacion|contiene|contener)\b/;
 function intent(question) {
   const q = fold(question), raw = String(question || '');
-  const code = raw.match(/\b(?:(?:JYS|ANIN|CNCI)-[A-Z]+-)?(PCom|CCom|SMC|QSC|EWN|RESEWN|EXT|REXT|TRN|TIN)-?\s?(\d{3,6})\b/i);
+  const code = raw.match(/\b(?:(?:JYS|ANIN|CNCI)-[A-Z]+-)?(PCom|CCom|SMC|QSC|EWN|RESEWN|EXT|REXT|TRN|TIN|NOD|PMI|RNCE)-\s?(\d{3,6})\b/i) || raw.match(/\b(?:(?:JYS|ANIN|CNCI)-[A-Z]+-)?(PCom|CCom|SMC|QSC|EWN|RESEWN|EXT|REXT|TRN|TIN)\s?(\d{3,6})\b/i);
   const by = WHO.find(([, re]) => re.test(q))?.[0] || '', specialty = SPEC_TERMS.find(([, re]) => re.test(q))?.[0] || '';
   if (code) return {kind: 'correo', code: `${code[1]}-${code[2].padStart(6, '0')}`, by, specialty};
+  const nod = q.match(/\b(?:nods?|defectos?)\s*(?:n\s*o?\s*)?0*(\d{1,3})\b/);
+  if (nod || /\bnods?\b|(?<!\bpor )\bdefectos?\b/.test(q)) return {kind: 'defecto', id: nod?.[1] || '', by, specialty};
   const nat = q.match(/\b(?:nat|alerta(?: temprana)?)\s*(?:n\s*o?\s*)?(\d{1,3})\b/);
   if (nat) return {kind: 'alerta', id: nat[1], by, specialty};
   if (/\bnpi\b|\bnrp\b|aviso(s)? de prueba|\bfat\b|pruebas? en fabrica/.test(q)) return {kind: 'pruebas', by, specialty};
@@ -128,6 +142,17 @@ function answer(question, {cmt, today, specialty = ''}) {
     const list = (reg.warnings || []).filter(w => !it.id || w.id.replace(/\D/g, '') === it.id);
     if (!list.length) return done([`**La NAT ${it.id} no está en el registro de comisionamiento.**`]);
     return done(list.flatMap(w => [`- **${w.id}** · ${w.title} (${w.ref}, ${dmy(w.opened)}). ${w.summary}`, ...(it.id ? (w.agreements || []).map(a => `- ${PARTIES[a.owner] || a.owner}${a.due ? `, ${dmy(a.due)}` : ''}: ${a.what}. ${(AGREEMENTS[a.result] || [a.result])[0]}.`) : []), ...(it.id && w.dispute ? [`- ${w.dispute}`] : [])]));
+  }
+  if (it.kind === 'defecto') {
+    if (!reg.defects) return null;
+    if (it.id) {
+      const d = reg.defects.find(x => x.id.replace(/\D/g, '').replace(/^0+/, '') === it.id);
+      if (!d) return done([`**La NOD ${it.id} no está en el registro.** Solo se cargan los defectos que afectan a sistemas por comisionar.`]);
+      return done([`- **${d.id}** · ${d.title} (${d.ref}, ${dmy(d.opened)}). ${d.status === 'CERRADA' ? 'Cerrada' : 'Abierta'}. ${[d.summary, d.action].filter(Boolean).join(' ')}`, ...(d.status === 'CERRADA' ? [] : [`- Sigue: ${PARTIES[d.turn] || d.turn}${d.due ? `, plazo ${dmy(d.due)} (${dueStatus(d.due, today).label.toLowerCase()})` : ''}. Último correo: ${d.last_ref}.`])]);
+    }
+    const own = ag.systemsIn(question), spec = own.length ? '' : it.specialty || (it.by ? '' : specialty), list = defects(records, today, {specialty: sc.SPECS[spec] ? spec : '', systems: own.length ? own : null}).filter(d => !it.by || d.turn === it.by);
+    if (!list.length) return done(['**Sin defectos abiertos para esa consulta en el registro.**']);
+    return done([`**${list.length} ${list.length === 1 ? 'defecto abierto' : 'defectos abiertos'}:**`, ...list.map(d => `- **${d.id}** · ${d.title}. Sigue: ${PARTIES[d.turn] || d.turn}${d.due ? `, ${dmy(d.due)} (${d.state.label.toLowerCase()})` : ''} · ${d.last_ref}`)]);
   }
   if (it.kind === 'pruebas') {
     const t = reg.tests;
@@ -159,4 +184,4 @@ function answer(question, {cmt, today, specialty = ''}) {
   return done(byParty(list).flatMap(([k, xs]) => [`**${PARTIES[k]}: ${xs.length}**`, ...xs.map(x => `- ${x.title ? x.title + '. ' : ''}${x.what}${x.due ? `. Plazo: ${dmy(x.due)}` : ''} (${x.state.label.toLowerCase()}) · ${x.ref}`), '']));
 }
 
-module.exports = {SOON_DAYS, PARTIES, DECISIONS, AGREEMENTS, register, mailOf, linkOf, dueStatus, pending, byParty, totals, conditions, warningsFor, againstAccepted, acceptedFor, search, partyOf, intent, answer, dmy};
+module.exports = {SOON_DAYS, PARTIES, DECISIONS, AGREEMENTS, register, mailOf, linkOf, dueStatus, pending, byParty, totals, defects, conditions, warningsFor, againstAccepted, acceptedFor, search, partyOf, intent, answer, dmy};

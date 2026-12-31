@@ -1,6 +1,6 @@
 # IREN Sur CX360
 
-Aconex y pendientes (v2.10): quién debe responder y hasta cuándo, alertas tempranas, avisos y resultados de prueba, cronograma aceptado, equipo designado e índice de correos, desde el registro privado. CX360 no consulta ni escribe en Aconex. Ver [estado de implementación](docs/ESTADO_IMPLEMENTACION.md).
+Aconex y pendientes (v2.11): quién debe responder y hasta cuándo, defectos notificados (NOD), alertas tempranas, avisos y resultados de prueba, cronograma aceptado, equipo designado e índice de correos, desde el registro privado. CX360 no consulta ni escribe en Aconex. Ver [estado de implementación](docs/ESTADO_IMPLEMENTACION.md).
 
 Control documental (v2.9): inventario privado con huellas digitales, pendientes de lectura y discrepancias; contadores independientes de subsanación técnica y cierre ACC. Ver [control documental](docs/CONTROL_DOCUMENTAL.md) y [continuidad](AGENTS.md).
 

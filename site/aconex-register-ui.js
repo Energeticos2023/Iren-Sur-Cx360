@@ -10,7 +10,7 @@ const n = (k, one, many) => `${k} ${k === 1 ? one : many}`;
 const badge = spec => SPECS[spec] ? `<span class="sbadge tone-${SPECS[spec].tone}">${icons[spec]}<b>${spec}</b></span>` : '';
 const recs = c => c.S.cmtData?.records || [];
 const TONE_CHIP = {red: 'red', orange: 'orange', green: 'green'};
-const TABS = [['pendientes', 'Quién debe responder'], ['alertas', 'Alertas tempranas'], ['pruebas', 'Avisos y resultados'], ['programa', 'Programa y Plan'], ['equipo', 'Equipo designado'], ['correos', 'Correos'], ['registro', 'Registro manual']];
+const TABS = [['pendientes', 'Quién debe responder'], ['defectos', 'Defectos (NOD)'], ['alertas', 'Alertas tempranas'], ['pruebas', 'Avisos y resultados'], ['programa', 'Programa y Plan'], ['equipo', 'Equipo designado'], ['correos', 'Correos'], ['registro', 'Registro manual']];
 const currentSpec = S => S.agendaSpec === undefined ? (S.member?.specialty || '') : S.agendaSpec;
 export const hasRegister = c => Boolean(ax.register(recs(c)));
 
@@ -40,6 +40,23 @@ function pendingTab(c, reg) {
    <div class="agenda-sum"><p>${list.length ? `<b>${n(t.total, 'respuesta pendiente', 'respuestas pendientes')}</b>${spec ? ' que atañen a ' + h(SPECS[spec].name) : ''}: ${n(t.late, 'vencida', 'vencidas')}, ${t.today ? `${n(t.today, 'vence hoy', 'vencen hoy')}, ` : ''}${t.soon} por vencer en 7 días${t.open ? ` y ${t.open} sin plazo` : ''}.` : 'Sin respuestas pendientes registradas para esta especialidad.'}</p>${cutNote(c, reg)}</div>
    ${who.map(([k, xs]) => { const s = ax.totals(xs); return `<section class="axp-group"><h3>${h(PARTIES[k])} <span class="count">${xs.length}</span>${s.late ? ` <span class="late small">${n(s.late, 'vencida', 'vencidas')}</span>` : ''}</h3><ul class="axps">${xs.map(x => pendRow(c, x, reg)).join('')}</ul></section>`; }).join('')}
    <div class="btnrow">${button('Imprimir pendientes', 'axr-print', 'btn ghost')}${button('Descargar en CSV', 'axr-csv', 'btn ghost')}</div>`;
+}
+
+// ---------- Defectos notificados (NOD) ----------
+// Un plazo de respuesta vigente no hace menor al defecto: nunca se muestra en verde mientras siga abierto.
+function defectRow(c, d, reg, turn = true) {
+  const {h} = c, st = d.state.key === 'EN_PLAZO' ? {label: 'Abierta', tone: 'orange'} : d.state;
+  return `<li class="axp"><div class="axp-main"><strong>${h(d.id)} · ${h(d.title)}</strong>${d.summary || d.action ? `<p>${h(d.summary || '')}${d.action ? ` <b>${h(d.action)}</b>` : ''}</p>` : ''}<p class="axp-ref">${d.specialties.map(badge).join('')}${d.systems.length ? `<b>${h(d.systems.join(', '))}</b>` : ''}<span>${refs(c, [...new Set([d.ref, d.last_ref].filter(Boolean))], reg)}</span></p></div>
+   <div class="axp-due">${d.status === 'CERRADA' ? '<span class="chip green">Cerrada</span>' : `<span class="chip ${TONE_CHIP[st.tone]}">${h(st.label)}</span>${d.due ? `<time>${h(dmy(d.due))}</time>` : ''}${turn ? `<span class="small">Sigue: <b>${h(PARTIES[d.turn] || d.turn)}</b></span>` : ''}`}</div></li>`;
+}
+function defectsTab(c, reg) {
+  const {h} = c, spec = currentSpec(c.S), open = ax.defects(recs(c), c.today, {specialty: spec}), closed = ax.defects(recs(c), c.today, {specialty: spec, closed: true});
+  const turn = k => open.filter(d => d.turn === k);
+  if (!reg.defects) return '<p class="agenda-none">Sin defectos registrados.</p>';
+  return `${specFilter(c, spec)}<div class="agenda-sum"><p>${open.length ? `<b>${n(open.length, 'defecto abierto', 'defectos abiertos')}</b> en sistemas por comisionar${spec ? ' de ' + h(SPECS[spec].name) : ''}.` : 'Sin defectos abiertos registrados para esta especialidad.'}</p>${cutNote(c, reg)}</div>
+   <p class="small muted">${h(reg.defects_note || '')} El cierre lo decide la Supervisión. Compruebe el estado antes de iniciar una prueba.</p>
+   ${['CONTRATISTA', 'SUPERVISION', 'ANIN'].filter(k => turn(k).length).map(k => `<section class="axp-group"><h3>Sigue: ${h(PARTIES[k])} <span class="count">${turn(k).length}</span></h3><ul class="axps">${turn(k).map(d => defectRow(c, d, reg, false)).join('')}</ul></section>`).join('')}
+   ${closed.length ? `<details class="agenda-later"><summary>Cerradas <span class="count">${closed.length}</span></summary><ul class="axps">${closed.map(d => defectRow(c, d, reg)).join('')}</ul></details>` : ''}`;
 }
 
 // ---------- Alertas tempranas ----------
@@ -126,7 +143,7 @@ export function registerScreen(c, manual = '') {
   const {h, S} = c, reg = ax.register(recs(c));
   if (!reg) return manual;
   const tab = TABS.some(([k]) => k === S.axTab) ? S.axTab : 'pendientes';
-  const body = {pendientes: pendingTab, alertas: warningsTab, pruebas: testsTab, programa: programTab, equipo: teamTab, correos: mailsTab, registro: () => manual}[tab](c, reg);
+  const body = {pendientes: pendingTab, defectos: defectsTab, alertas: warningsTab, pruebas: testsTab, programa: programTab, equipo: teamTab, correos: mailsTab, registro: () => manual}[tab](c, reg);
   return `<h2>Aconex y pendientes</h2><p class="notice">${h(reg.scope_note)} CX360 no envía ni responde correos.</p>
    <div class="systabs axtabs" role="tablist" aria-label="Secciones de Aconex">${TABS.map(([k, t]) => `<button type="button" role="tab" class="systab${k === tab ? ' on' : ''}" aria-selected="${k === tab}" data-action="axr-tab:${k}"><b>${h(t)}</b></button>`).join('')}</div><div class="axbody">${body}</div>`;
 }
@@ -135,11 +152,11 @@ export function registerScreen(c, manual = '') {
 export function homeBlock(c, spec) {
   const reg = ax.register(recs(c));
   if (!reg) return '';
-  const list = ax.pending(recs(c), c.today, spec), t = ax.totals(list);
-  if (!list.length) return '';
+  const list = ax.pending(recs(c), c.today, spec), t = ax.totals(list), nod = ax.defects(recs(c), c.today, {specialty: spec});
+  if (!list.length && !nod.length) return '';
   const urgent = list.filter(x => ['VENCIDO', 'HOY', 'POR_VENCER'].includes(x.state.key));
   const top = [...urgent.filter(x => x.state.key === 'HOY'), ...urgent.filter(x => x.state.key === 'POR_VENCER'), ...urgent.filter(x => x.state.key === 'VENCIDO').reverse()].slice(0, 5);
-  return `<section aria-labelledby="ag-pend"><h3 id="ag-pend" class="agenda-h">Respuestas pendientes en Aconex</h3><p class="axp-sum"><b>${n(t.late, 'vencida', 'vencidas')}</b>${t.today ? `, <b>${n(t.today, 'vence hoy', 'vencen hoy')}</b>` : ''} y <b>${t.soon}</b> por vencer en 7 días.${t.open ? ` ${n(t.open, 'no tiene', 'no tienen')} plazo.` : ''} Aconex al ${c.h(dmy(reg.cut))}.</p>${top.length ? `<ul class="axps">${top.map(x => pendRow(c, x, reg, true)).join('')}</ul>` : ''}<div class="btnrow">${c.button(`Ver ${n(list.length, 'pendiente', 'pendientes')}`, 'axr-go:pendientes', 'btn ghost small')}</div></section>`;
+  return `<section aria-labelledby="ag-pend"><h3 id="ag-pend" class="agenda-h">Respuestas pendientes en Aconex</h3>${nod.length ? `<p class="axp-sum"><b>${n(nod.length, 'defecto (NOD) abierto', 'defectos (NOD) abiertos')}</b> en sistemas por comisionar. ${c.button('Ver defectos', 'axr-go:defectos', 'linkbtn')}</p>` : ''}<p class="axp-sum"><b>${n(t.late, 'vencida', 'vencidas')}</b>${t.today ? `, <b>${n(t.today, 'vence hoy', 'vencen hoy')}</b>` : ''} y <b>${t.soon}</b> por vencer en 7 días.${t.open ? ` ${n(t.open, 'no tiene', 'no tienen')} plazo.` : ''} Aconex al ${c.h(dmy(reg.cut))}.</p>${top.length ? `<ul class="axps">${top.map(x => pendRow(c, x, reg, true)).join('')}</ul>` : ''}<div class="btnrow">${c.button(`Ver ${n(list.length, 'pendiente', 'pendientes')}`, 'axr-go:pendientes', 'btn ghost small')}</div></section>`;
 }
 // Condiciones oficiales de una actividad: alertas, observaciones y programa aceptado.
 export function activityBlock(c, activity, systems) {
@@ -158,8 +175,9 @@ export function systemBlock(c, code) {
   const reg = ax.register(recs(c));
   if (!reg) return '';
   const warn = ax.warningsFor(recs(c), [code]), pend = ax.pending(recs(c), c.today).filter(x => (x.systems || []).some(s => sc.refIncludes(s, code)));
-  if (!warn.length && !pend.length) return '';
-  return `<section class="block"><h3>En Aconex</h3>${pend.length ? `<ul class="axps">${pend.map(x => pendRow(c, x, reg, true)).join('')}</ul>` : ''}${warn.map(w => `<p><b>${c.h(w.id)}</b> · ${c.h(w.title)}. ${c.h(w.summary)} <small>${ref(c, w.last_ref, reg)}</small></p>`).join('')}</section>`;
+  const nod = ax.defects(recs(c), c.today, {systems: [code]});
+  if (!warn.length && !pend.length && !nod.length) return '';
+  return `<section class="block"><h3>En Aconex</h3>${nod.length ? `<ul class="axps">${nod.map(d => defectRow(c, d, reg)).join('')}</ul>` : ''}${pend.length ? `<ul class="axps">${pend.map(x => pendRow(c, x, reg, true)).join('')}</ul>` : ''}${warn.map(w => `<p><b>${c.h(w.id)}</b> · ${c.h(w.title)}. ${c.h(w.summary)} <small>${ref(c, w.last_ref, reg)}</small></p>`).join('')}</section>`;
 }
 // Estado oficial y trazabilidad de un procedimiento.
 export function procedureBlock(c, p) {
@@ -171,7 +189,7 @@ export function procedureBlock(c, p) {
 export function printHtml(c) {
   const {h, S} = c, reg = ax.register(recs(c)), spec = currentSpec(S);
   if (!reg) return '<h1>Registro no disponible</h1>';
-  return `<h1>IREN Sur CX360 – Respuestas pendientes en Aconex${spec ? ' · ' + h(SPECS[spec].name) : ''}</h1><p>Fecha ${h(dmy(c.today))}. Aconex consultado el ${h(dmy(reg.cut))}. Verifique en Aconex antes de usar esta lista en una reunión.</p>${ax.byParty(ax.pending(recs(c), c.today, spec)).map(([k, xs]) => `<h2>${h(PARTIES[k])} (${xs.length})</h2><table><tr><th>Asunto</th><th>Referencia</th><th>Plazo</th><th>Situación</th></tr>${xs.map(x => `<tr><td>${x.title ? `<b>${h(x.title)} ${h(x.revision || '')}</b><br>` : ''}${h(x.what)}</td><td>${h([x.ref, ...x.refs].join(', '))}</td><td>${x.due ? h(dmy(x.due)) : '—'}</td><td>${h(x.state.label)}</td></tr>`).join('')}</table>`).join('')}`;
+  return `<h1>IREN Sur CX360 – Respuestas pendientes en Aconex${spec ? ' · ' + h(SPECS[spec].name) : ''}</h1><p>Fecha ${h(dmy(c.today))}. Aconex consultado el ${h(dmy(reg.cut))}. Verifique en Aconex antes de usar esta lista en una reunión.</p>${ax.byParty(ax.pending(recs(c), c.today, spec)).map(([k, xs]) => `<h2>${h(PARTIES[k])} (${xs.length})</h2><table><tr><th>Asunto</th><th>Referencia</th><th>Plazo</th><th>Situación</th></tr>${xs.map(x => `<tr><td>${x.title ? `<b>${h(x.title)} ${h(x.revision || '')}</b><br>` : ''}${h(x.what)}</td><td>${h([x.ref, ...x.refs].join(', '))}</td><td>${x.due ? h(dmy(x.due)) : '—'}</td><td>${h(x.state.label)}</td></tr>`).join('')}</table>`).join('')}${(xs => xs.length ? `<h2>Defectos (NOD) abiertos (${xs.length})</h2><table><tr><th>NOD</th><th>Sistemas</th><th>Sigue</th><th>Referencia</th><th>Plazo</th></tr>${xs.map(d => `<tr><td><b>${h(d.id)}</b> ${h(d.title)}</td><td>${h(d.systems.join(', ') || '—')}</td><td>${h(PARTIES[d.turn] || d.turn)}</td><td>${h(d.last_ref)}</td><td>${d.due ? `${h(dmy(d.due))}<br>${h(d.state.label)}` : '—'}</td></tr>`).join('')}</table>` : '')(ax.defects(recs(c), c.today, {specialty: spec}))}`;
 }
 export function csvRows(c) {
   const spec = currentSpec(c.S);

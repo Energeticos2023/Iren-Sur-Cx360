@@ -1,3 +1,14 @@
+# CX360 v2.11 — Defectos notificados y ampliación del registro Aconex, 30/12/2026
+
+- Nueva pestaña **Defectos (NOD)** en Aconex y pendientes: defectos abiertos que afectan a sistemas por comisionar, quién sigue según el último correo del hilo, plazo y enlace al original. Las cerradas quedan aparte. El cierre lo decide la Supervisión.
+- Un defecto abierto aparece como condición en cada actividad y en la ficha de su sistema. Nunca se muestra en verde, aunque su plazo de respuesta siga vigente. `priority` lo pone primero y `action` agrega la precaución.
+- **Asistente**: responde qué defectos siguen abiertos, por especialidad, sistema, responsable o número. La impresión de pendientes incluye los defectos abiertos.
+- Campos nuevos del registro `aconex_register`: `defects[]` (`id, ref, last_ref, opened, status, turn, due, title, summary, action, priority, systems, specialties`) y `defects_note`. Sin ellos, la pestaña indica que no hay datos.
+- Datos solo en la tabla privada, con respaldo previo, control de versión y comprobación de lectura. No se cargó retroalimentación interna de ANIN en este registro. El inventario de búsqueda (v2.10.2) es una carga aparte.
+- Pruebas: unitarias con datos sintéticos y recorridos de navegador simulados. No se probó con cuentas reales de los especialistas.
+
+---
+
 # CX360 v2.10 — Aconex y pendientes, 30/12/2026
 
 - **Aconex y pendientes** reemplaza la pantalla de comunicaciones cuando existe un registro `aconex_register` en la tabla privada de revisiones. Muestra quién debe responder y hasta cuándo, alertas tempranas y sus compromisos, avisos de prueba (NPI) y resultados (NRP), cronograma aceptado frente a la propuesta, Plan de Comisionamiento, equipo designado e índice de correos con enlace al original. El registro manual anterior sigue en su pestaña. Sin registro cargado, la pantalla anterior no cambia.
